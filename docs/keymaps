@@ -1,0 +1,174 @@
+  a
+  b build
+  c
+  d debug
+  e
+  f files, fzf
+  g git
+  h
+  i
+  j
+  k
+  l
+  m bookmarks
+  n
+  o change options
+  p
+  q quit window
+  r run
+  s
+  t test
+  u
+  v
+  w
+  x  close buffer
+  y
+  z
+
+
+<C-a> Add [count] to the number or alphabetic character at or after the cursor.
+<C-x> Subtract [count] from the number or alphabetic character at or after the cursor.
+
+<C-b> Scroll window [count] pages Backwards (upwards)
+<C-f> Scroll window [count] pages Forwards (downards)
+<C-d> Scroll window Downwards in the buffer.
+<C-u> Scroll window Upwards in the buffer.
+<C-e> Scroll window [count] lines downwards in the buffer.
+<C-y> Scroll window [count] lines upwards in the buffer.
+
+<C-j> [count] lines downward |linewise|.
+<C-k> [count] lines upward |linewise|.
+<C-m> [count] lines downward, on the first non-blank character |linewise|.
+<C-h> [count] characters to the left.  |exclusive| motion.
+
+<C-c> Interrupt current (search) command.  In Normal mode, any pending command is aborted.
+<C-g> Prints the current position of the cursor in five ways: Column, Line, Word, Character and Byte.
+<C-l> Clear and redraw the screen.  The redraw may happen later, after processing typeahead.
+
+<C-o> Go to [count] Older cursor position in jump list (not a motion command).
+<C-i> Go to [count] newer cursor position in jump list (not a motion command).
+
+<C-]> Jump to the definition of the keyword under the cursor.
+<C-t> Jump to [count] older entry in the tag stack
+
+<C-w> Window commands
+
+<C-r> Redo [count] changes which were undone.
+
+
+<C-v> Start Visual mode blockwise.
+<C-[>  =  <Esc>
+<C-^>/<C-6> Edit the alternate file.
+
+<C-z> Suspend Vim, like ":stop".
+
+<C-n> j  [count] lines downward |linewise|.
+<C-p> k  [count] lines upward |linewise|.
+<C-q>  =  <C-v>
+<C-s>
+
+
+ga Print the ascii value of the character under the cursor in decimal, hexadecimal and octal.
+gb To change directory back to a bookmarked directory, use
+gc Toggle comments for a single line, a range of lines or a selected text object.
+gd Goto local Declaration.
+gD Goto global Declaration.
+ge Backward to the end of word [count] |inclusive|.
+gE Backward to the end of WORD [count] |inclusive|.
+gf Edit the file whose name is under or after the cursor. Mnemonic: "goto file".
+gg Goto line [count], default first line, on the first non-blank character |linewise|.
+gh Start Select mode, characterwise.  This is like "v", but starts Select mode instead of Visual mode.
+gH Start Select mode, linewise.  This is like "V", but starts Select mode instead of Visual mode.
+gi Insert text in the same position as where Insert mode was stopped last time in the current buffer.
+gI Insert text in column 1 [count] times.
+gj [count] display lines downward.  |exclusive| motion.
+gJ Join [count] lines, with a minimum of two lines. Don't insert or remove any spaces.
+gk [count] display lines upward.  |exclusive| motion.
+gm Like "g0", but half a screenwidth to the right.
+gM Like "g0", but to halfway the text of the line.
+gn Search forward for the last used search pattern, like with `n`, and start Visual mode to select the match.
+gN Like |gn| but searches backward, like with `N`.
+go Go to [count] byte in the buffer.  Default [count] is one, start of the file.
+gp Just like "p", but leave the cursor just after the new text.
+gP Just like "P", but leave the cursor just after the new text.
+gq Format the lines that {motion} moves over.Format the lines that {motion} moves over.
+gr Replace the virtual characters under the cursor with {char}.
+gR Enter Virtual Replace mode: Each character you type replaces existing characters in screen space.
+gs sleep for [N] seconds.
+gt Go to the next tab page.  Wraps around from the last to the first one.
+gT Go to the previous tab page.  Wraps around from the first one to the last one.
+gu Make {motion} text lowercase.
+gU Make {motion} text uppercase.
+gv Start Visual mode with the same area as the previous area and the same mode.
+gV Avoid the automatic reselection of the Visual area after a Select mode mapping or menu has finished.
+gw Format the lines that {motion} moves over.
+
+gl
+gx
+gy
+
+g^ When lines wrap ('wrap' on): To the first non-blank character of the screen line.
+g% Cycle backwards through matching groups, as specified by |b:match_words|. opposite to %
+
+g* Like "*", but don't put "\<" and "\>" around the word.  This makes the search also find matches that are not a whole word.
+g# Like "#", but don't put "\<" and "\>" around the word. This makes the search also find matches that are not a whole word.
+g`/g'  Jump to the {mark}, but don't change the jumplist.
+g& Synonym for `:%s//~/&` (repeat last substitute with last search pattern on all lines with the same flags).
+g; Go to [count] older position in change list.
+g, Go to [count] newer position in change list.
+g@ Call the function set by the 'operatorfunc' option.
+g? Rot13 encode {motion} text.
+g~ Switch case of {motion} text.
+
+za Summary: Toggle the fold under the cursor.
+zA	When on a closed fold: open it recursively. When on an open fold: close it recursively and set
+zm Fold more: Subtract |v:count1| from 'foldlevel'.
+zr Reduce folding: Add |v:count1| to 'foldlevel'.
+zn Fold none: reset 'foldenable'.  All folds will be open.
+zN Fold normal: set 'foldenable'.  All folds will be as they were before.
+zi Invert 'foldenable'.
+
+zo Open one fold under the cursor.
+zO Open all folds under the cursor recursively.
+zR Open all folds.  This sets 'foldlevel' to highest fold level.
+zv View cursor line: Open just enough folds to make the line in which the cursor is located not folded.
+zc Close one fold under the cursor.
+zC Close all folds under the cursor recursively.
+zM Close all folds: set 'foldlevel' to 0.
+zf Operator to create a fold.
+zF Create a fold for [count] lines.  Works like "zf".
+zd Delete one fold at the cursor.
+zD Delete folds recursively at the cursor.
+zE Eliminate all folds in the window.
+zj Move downwards to the start of the next fold.  A closed fold is counted as one fold.
+zk Move upwards to the end of the previous fold.  A closed fold is counted as one fold.
+
+zx Update folds: Undo manually opened and closed folds: re-apply 'foldlevel', then do "zv" |internal-wordlist|.
+zX Undo manually opened and closed folds: re-apply 'foldlevel'.
+
+zs Scroll the text horizontally to position the cursor at the start (left side) of the screen.
+ze Scroll the text horizontally to position the cursor at the end (right side) of the screen.
+
+zh Move the view on the text [count] characters to the left, thus scroll the text [count] characters to the right.
+zH Move the view on the text half a screenwidth to the left, thus scroll the text half a screenwidth to the right.
+zl Move the view on the text [count] characters to the right, thus scroll the text [count] characters to the left.
+zL Move the view on the text half a screenwidth to the right, thus scroll the text half a screenwidth to the left.
+
+z- Redraw, line [count] at bottom of window (default cursor line).  Put cursor at first non-blank in the line.
+zb Like "z-", but leave the cursor in the same column.
+zt "z<CR>", but leave the cursor in the same column.
+z{height}<CR> Redraw, make window {height} lines tall.  This is useful to make the number of lines small when screen updating is very slow.
+z. Redraw, line [count] at center of window (default cursor line).  Put cursor at first non-blank in the line.
+zz Like "z.", but leave the cursor in the same column.
+
+zg Add word under the cursor as a good word to the first name in 'spellfile'.
+zG Like "zg" but add the word to the internal word list |internal-wordlist|.
+zw Like "zg" but mark the word as a wrong (bad) word.
+zW Like "zw" but add the word to the internal word list
+zu[w,g,W, G] Undo zw, zg, zW, and zG.
+
+
+zp Like "p", except without adding trailing spaces when pasting a block.  Thus the inserted text will not always be a rectangle.
+zP Like "P", except without adding trailing spaces when pasting a block.  Thus the inserted text will not always be a rectangle.
+
+zy Yank {motion} text [into register x].

@@ -1,0 +1,763 @@
+// Zed settings
+//
+// For information on how to configure Zed, see the Zed
+// documentation: https://zed.dev/docs/configuring-zed
+//
+// To see all of Zed's default settings without changing your
+// custom settings, run the `open default settings` command
+// from the command palette or from `Zed` application menu.
+
+{
+  // 1. General
+  //  "when_closing_with_no_tabs": "platform_default"
+  // "on_last_window_closed": "platform_default",
+  "tab_bar": {
+    "show": true,
+  },
+  "ssh_connections": [
+    {
+      "host": "libra",
+      "args": [],
+      "projects": [],
+    },
+    {
+      "host": "dubhe",
+      "args": [],
+      "projects": [],
+    },
+    {
+      "host": "aries",
+      "args": [],
+      "projects": [],
+    },
+  ],
+  // Whether to use the system provided dialogs for Open and Save As.
+  "use_system_path_prompts": false,
+  // Whether to use the system provided dialogs for prompts
+  "use_system_prompts": false,
+
+  // Hide the values of variables from visual display in private files
+  // "redact_private_values": false,
+  //  "private_files": ["**/.env*", "**/*.pem", "**/*.key", "**/*.cert", "**/*.crt", "**/secrets.yml"],
+
+  // "restore_on_startup": "last_session",
+  // "session": {
+  //   "restore_unsaved_buffers": true
+  // },
+  // "confirm_quit": false,
+
+  "telemetry": {
+    "metrics": false,
+    "diagnostics": false,
+  },
+  "auto_update": true,
+
+  // 2. Appearance
+  "theme": {
+    "mode": "light",
+    "light": "One Dark",
+    "dark": "One Dark",
+  },
+  "icon_theme": {
+    "mode": "light",
+    "light": "Catppuccin Frappé",
+    "dark": "Catppuccin Frappé",
+  },
+
+  // Buffer Font
+  // "buffer_font_family": ".ZedMono",
+  "buffer_font_size": 16,
+  // "buffer_font_weight": 400,
+
+  // "buffer_line_height": "comfortable",
+  "buffer_font_features": {
+    "calt": false,
+  },
+  "buffer_font_fallbacks": ["Hack Nerd Font"],
+
+  // UI Font
+  // "ui_font_family": ".ZedSans",
+  "ui_font_size": 18,
+  // "ui_font_weight": 400,
+  // "ui_font_features": {
+  //   "calt": true
+  // },
+  "ui_font_fallbacks": ["Hack Nerd Font"],
+
+  // Cursor and mouse
+  // "multi_cursor_modifier": "alt",
+  "cursor_blink": true,
+  // "cursor_shape": "bar",
+  // "hide_mouse":"on_typing_and_movement",
+
+  // Highlighting
+  // "unnecessary_code_fade": 0.3,
+  // "current_line_highlight": "all",
+  // "selection_highlight": true,
+  // "rounded_selection": true,
+
+  // 3. Keymap
+  "base_keymap": "None",
+  "vim_mode": true,
+  "vim": {
+    "default_mode": "normal",
+    // "use_system_clipboard": "always",
+    "use_smartcase_find": true,
+    "toggle_relative_line_numbers": true,
+    "highlight_on_yank_duration": 50,
+    "custom_digraphs": {
+      // <C-k> invoke input digraphs
+      "fz": "🧟‍♀️", // ctrl-k f z to insert a zombie emoji
+    },
+  },
+  // define shortcut names for commands you use often
+  "command_aliases": {
+    "W": "w",
+    "Wq": "wq",
+    "Q": "q",
+  },
+  // "which_key": { "enabled": true },  // zed 0.218
+
+  // 4. Editor
+  "autosave": "off",
+  // "autosave": {
+  //   "after_delay": {
+  //     "milliseconds": 5000
+  //   }
+  // },
+
+  // Multibuffer
+  // Double Click In Multibuffer
+  "double_click_in_multibuffer": "open", // Open the excerpt clicked as a new buffer in the new tab
+  //  "double_click_in_multibuffer": "select",  // Defult, Behave as a regular buffer and select the whole word
+
+  // "expand_excerpt_lines": 5,
+  // "excerpt_context_lines": 2,
+
+  // Scrolling
+  "scroll_beyond_last_line": "off",
+  // "scroll_sensitivity": 1.0,
+  // "fast_scroll_sensitivity": 4.0,
+  // "horizontal_scroll_margin": 5,
+  "vertical_scroll_margin": 2,
+  // "autoscroll_on_clicks": false,
+  // "sticky_scroll": {
+  //   "enabled": false
+  // },
+
+  // Signature help
+  // show method signatures when inside parentheses, <C-s> to invoke signature help manually.
+  // "auto_signature_help": false,
+  // show the signature help after completion or a bracket pair inserted
+  "show_signature_help_after_edits": true,
+
+  "hover_popover_enabled": false,
+  "hover_popover_delay": 300,
+
+  // Drag and drop selection
+  "drag_and_drop_selection": {
+    "delay": 400,
+    "enabled": false,
+  },
+
+  "gutter": {
+    "line_numbers": true,
+    //   "min_line_number_digits": 4,
+    //   "folds": true,
+    //   "breakpoints": true,
+    //   "runnables": true
+  },
+  "relative_line_numbers": "enabled",
+
+  // Show Inline Code Actions
+  // "inline_code_actions": true,
+
+  "scrollbar": {
+    "show": "never", //  "system", or 'never' in vim_mode
+    //   "cursors": true,
+    "git_diff": false,
+    "search_results": false,
+    "selected_text": false,
+    "selected_symbol": false,
+    "diagnostics": "none",
+    "axes": {
+      "horizontal": false,
+      "vertical": true,
+    },
+  },
+
+  // Minimap
+  "minimap": {
+    "show": "never",
+    "thumb": "always",
+    "thumb_border": "left_only",
+    "current_line_highlight": null,
+  },
+
+  // Toolbar
+  "toolbar": {
+    "breadcrumbs": true,
+    "quick_actions": true,
+    "selections_menu": true,
+    "agent_review": true,
+    "code_actions": true,
+  },
+
+  // Indentation and Indent Guides
+  // "tab_size": 4,
+  // "hard_tabs": false, // indent lines using tab characters or multiple spaces
+  // "auto_indent":true,
+  // "auto_indent_on_paste": true,
+  "indent_guides": {
+    "enabled": true,
+    "line_width": 1,
+    "active_line_width": 1,
+    "coloring": "fixed",
+    "background_coloring": "disabled",
+  },
+
+  // Wrapping
+  "soft_wrap": "none",
+  "show_wrap_guides": false,
+  // "wrap_guides":[],
+  // "preferred_line_length": 80,
+  // Rewraps text to fit within the preferred line length:
+  // Rewrap takes text (typically long paragraphs or comments) and reformats it by inserting hard line breaks
+  // Rewrap: Must be triggered manually via command palette or keybinding
+  // "allow_rewrap": "in_comments", // no effect in Vim mode, as rewrap is already allowed everywhere.
+
+  // Formatting
+  // "format_on_save": "on",
+  // "remove_trailing_whitespace_on_save": true,
+  // "ensure_final_newline_on_save": true,
+  // "use_on_type_format": true,
+  // TODO: specified in langs
+  "formatter": "auto",
+
+  // Autoclose
+  // "use_autoclose": true,
+  // "use_auto_surround": true,
+  "always_treat_brackets_as_autoclosed": true,
+  // "jsx_tag_auto_close": {
+  //   "enabled": true
+  // },
+
+  // Whitespace
+  "show_whitespaces": "selection",
+  // "whitespace_map": {
+  //   "space": "•",
+  //   "tab": "→"
+  // },
+
+  // Completion
+  // "show_completions_on_input": true,
+  // "show_completion_documentation": true,
+  "completions": {
+    "words": "enabled", // Controls how words are completed
+    // "words_min_length": 3, // Minimum number of characters required to automatically trigger word-based completions
+    // "lsp": true,
+    "lsp_fetch_timeout_ms": 2000,
+    // "lsp_insert_mode": "replace_suffix",
+  },
+  // "completion_menu_scrollbar": "never",
+  // "snippet_sort_order": "inline",
+
+  // Inlay hints: displaying extra text
+  "inlay_hints": {
+    // "enabled": false,
+    // "show_value_hints": true, // editor inlay hints showing the values of variables code during debugging sessions.
+    // "show_type_hints": true,
+    // "show_parameter_hints": true,
+    // "show_other_hints": true,
+    // "show_background": false,
+    // "edit_debounce_ms": 700,
+    // "scroll_debounce_ms": 50,
+    // press "shift" and "command" togather to toggle inlay_hints
+    "toggle_on_modifiers_press": {
+      "shift": true,
+      "alt": true,
+    },
+  },
+  "lsp_document_colors": "inlay",
+
+  // Tasks that can be run within Zed
+  "tasks": {
+    "enabled": true,
+    "variables": {},
+    "prefer_lsp": false,
+  },
+
+  // Miscellaneous
+
+  // Relative size of the drop target in the editor that will open dropped file as a split pane (0-0.5).
+  // "drop_target_size": 0.2,
+
+  // "middle_click_paste": true,
+  // "image_viewer": {
+  //   "unit": "binary"
+  // },
+
+  // "extend_comment_on_newline": true,
+  // "message_editor": {
+  //   "auto_replace_emoji_shortcode": true
+  // },
+
+  // Define extensions to be autoinstalled or never be installed.
+  //  "go", "rust", "typescript"... support are built-in to zed.
+  "auto_install_extensions": {
+    "html": true,
+    "lua": false,
+    "dockerfile": true,
+    "docker-compose": false,
+  },
+
+  // 5. Languages and Tools
+  // LSP
+  "enable_language_server": true,
+  // global LSP settings that apply to all language servers
+  "global_lsp_settings": {
+    "button": true,
+  },
+  // override settings for specific languages
+  "lsp": {
+    "rust-analyzer": {
+      // options which must be specified at language server startup and when changed will require restarting the language server.
+      "initialization_options": {
+        "check": {
+          "command": "clippy", // rust-analyzer.check.command (default: "check")
+        },
+      },
+      // other options may be changed at a runtime and should be placed under settings
+      // settings: {}
+    },
+    "yaml-language-server": {
+      "settings": {
+        "yaml": {
+          "keyOrdering": true, // Enforces alphabetical ordering of keys in maps
+        },
+      },
+    },
+    // "json-language-server": {
+    //   "settings": {
+    //     "json": {
+    //       "validate": { "enable": false },
+    //     },
+    //   },
+    // },
+  },
+  "linked_edits": true,
+  "go_to_definition_fallback": "find_all_references",
+
+  // LSP completion, ref: completions settings in Editor(section 4)
+  // Debuggers, ref: Debugger(section 9)
+
+  // "prettier": {
+  // "allowed": false
+  // },
+
+  // File types
+  "file_types": {
+    "JSONC": [
+      "**/.zed/**/*.json",
+      "**/zed/**/*.json",
+      "**/Zed/**/*.json",
+      "**/.vscode/**/*.json",
+    ],
+    "Shell Script": [".env.*"],
+    "C++": ["c"],
+    "Dockerfile": ["Dockerfile*"],
+  },
+
+  // Diagnostics
+  "diagnostics_max_severity": "all",
+  // "diagnostics_max_severity": "warning",
+  // diagnostics-related features
+  "diagnostics": {
+    "lsp_pull_diagnostics": {
+      "debounce_ms": 150,
+      "enabled": true,
+    },
+    "include_warnings": true,
+    "inline": {
+      // "update_debounce_ms": 150,
+      // "padding": 4,
+      "enabled": true,
+      "min_column": 40,
+      // TODO: better for specified languages: json
+      "max_severity": "error",
+    },
+    "button": true,
+  },
+  // "lsp_highlight_debounce": 75,
+
+  // Languages
+  // "languages": {
+  // "lang": {
+  //    settings can be overridden for each specific language, format
+  //    enable_language_server
+  //    ensure_final_newline_on_save
+  //    format_on_save
+  //    formatter
+  //    hard_tabs
+  //    preferred_line_length
+  //    remove_trailing_whitespace_on_save
+  //    show_edit_predictions
+  //    show_whitespaces
+  //    whitespace_map
+  //    soft_wrap
+  //    tab_size
+  //    use_autoclose
+  //    always_treat_brackets_as_autoclosed
+  // },
+  // },
+
+  // LLMs
+  // "language_models": {}
+
+  // Node.js integration
+  // "node": {
+  //   "ignore_system_version": false,
+  //   "path": null,
+  //   "npm_path": null
+  // },
+
+  // 6. Search & Files
+  // populate a new search's query based on the text under the cursor,
+  "seed_search_query_from_cursor": "selection", // default "always",
+  "use_smartcase_search": true,
+  "search": {
+    // "center_on_match": false,
+    //  "regex": false,
+    //  "include_ignored": false,
+    //  "case_sensitive": false,
+    // "whole_word": false,
+  },
+  "search_wrap": true,
+
+  // "file_finder": {
+  //   "git_status": true,
+  //   "skip_focus_for_active_in_search": true,
+  //   "modal_max_width": "small",
+  //   "file_icons": true,
+  //   "include_ignored": "smart"
+  // },
+
+  // File Scan
+  // "file_scan_exclusions": [
+  //   "**/.git",
+  //   "**/.svn",
+  //   "**/.hg",
+  //   "**/.jj",
+  //   "**/CVS",
+  //   "**/.DS_Store",
+  //   "**/Thumbs.db",
+  //   "**/.classpath",
+  //   "**/.settings"
+  // ],
+
+  // "file_scan_inclusions": [".env*"],
+  // "restore_on_file_reopen":true,
+  // "close_on_file_delete": false,
+
+  // 7. Windows & Layout
+  // Status Bar
+  "status_bar": {
+    // "active_language_button": true,
+    // "cursor_position_button": true
+    //   "line_endings_button": false,
+    //    "experimental.show": false,
+  },
+
+  "title_bar": {
+    "show_menus": false,
+    //   "show_sign_in": true,
+    //   "show_user_picture": true,
+    //   "show_onboarding_banner": true,
+    "show_project_items": false,
+    "show_branch_name": false,
+    "show_branch_icon": false,
+  },
+
+  // "tab_bar": {
+  //   "show": true,
+  //   "show_nav_history_buttons": true,
+  //   "show_tab_bar_buttons": true
+  // },
+
+  "tabs": {
+    //   "close_position": "right",
+    "file_icons": true,
+    "git_status": true,
+    //   "activate_on_close": "history",
+    "show_close_button": "always",
+    "show_diagnostics": "all", // "errors"
+  },
+
+  "preview_tabs": {
+    // "enabled": true,
+    "enable_preview_from_file_finder": true,
+    "enable_keep_preview_on_code_navigation": true,
+  },
+
+  // Layout
+  // "bottom_dock_layout": "contained",
+  // "centered_layout": {
+  //   "left_padding": 0.2,
+  //   "right_padding": 0.2
+  // },
+
+  // Windows
+  // Whether to allow windows to tab together based on the user’s tabbing preference (macOS only)
+  "use_system_window_tabs": true,
+  "active_pane_modifiers": {
+    // "border_size": 0.0,
+    "inactive_opacity": 0.5,
+  },
+
+  "zoomed_padding": false,
+  "pane_split_direction_vertical": "left",
+  "pane_split_direction_horizontal": "up",
+
+  // 8. Panels
+  "project_panel": {
+    // "default_width": 240.0,
+    // "dock": "left",
+    // "entry_spacing": "comfortable",
+    // "indent_guides": {
+    //   "show": "always"
+    // },
+    // "indent_size": 20.0,
+    // "drag_and_drop": true,
+    // "hide_root": false,
+    // "sticky_scroll": true,
+    // "auto_fold_dirs": true,
+    // "starts_open": true,
+    // "auto_reveal_entries": false,
+    // "git_status": true,
+    // "folder_icons": true,
+    // "file_icons": true,
+    // "hide_hidden": false,
+    "hide_hidden": true,
+    "hide_gitignore": false,
+    "show_diagnostics": "all",
+    // "auto_open": {
+    //   "on_drop": true,
+    //   "on_paste": true,
+    //   "on_create": true
+    // },
+    // "scrollbar": {
+    //   "show": "auto"
+    // }
+  },
+
+  "outline_panel": {
+    // "indent_guides": {
+    //   "show": "always"
+    // },
+    // "auto_fold_dirs": true,
+    // "auto_reveal_entries": true,
+    // "indent_size": 20.0,
+    // "git_status": true,
+    // "folder_icons": true,
+    // "default_width": 300.0,
+    // "file_icons": true,
+    // "dock": "left",
+    // "button": true
+    //  "expand_outlines_with_depth": 100
+  },
+
+  "git_panel": {
+    // "dock": "left"
+    // "default_width": 360.0,
+    // "sort_by_path": false,
+    // "collapse_untracked_diff": false,
+    // "status_style": "icon",
+    // "scrollbar": {
+    //   "show": "auto"
+    // },
+    // "button": true,
+    "tree_view": true,
+    "sort_by_path": false,
+  },
+
+  "notification_panel": {
+    "button": true,
+    "dock": "left",
+  },
+
+  "collaboration_panel": {
+    "button": true,
+  },
+
+  // there should be a search panel dock left
+  // pane::DeploySearch
+
+  // 9. Debugger
+  "debugger": {
+    // "stepping_granularity": "line",
+    // "save_breakpoints": true,
+    // "dock": "bottom",
+    // "button": true
+    // "timeout": 2000,
+    // "log_dap_communications": false,
+    // "format_dap_log_messages": false,
+    // theme options
+    // "accent": "Color used to accent breakpoint"
+    // "debugger_active_line": { "background": "Background color of active debug line"}}
+  },
+
+  // Custom program path and arguments to override how Zed launches a specific debug adapter.
+  "dap": {
+    // "CodeLLDB": {
+    //   "binary": "/Users/name/bin/lldb-dap",
+    //   "args": ["--wait-for-debugger"]
+    // }
+  },
+
+  // 10. Terminal
+  "terminal": {
+    // "dock": "bottom"
+    // "working_directory": "current_project_directory",
+    // "shell": "system",
+    // "env": {}
+    "toolbar": {
+      "breadcrumbs": true,
+    },
+    "copy_on_select": true,
+    "cursor_shape": "underline", // cursor_blink
+    "blinking": "on", // "terminal_controlled"
+    // "font_family": ".ZedMono",
+    // "font_size": 16.0,
+    // "font_weight": 400.0,
+    "option_as_meta": true,
+  },
+
+  // 11. Version Control
+  "git": {
+    "gutter_debounce": 1000,
+    "git_gutter": "tracked_files",
+    // "gutter_debounce": null, // 100
+    "inline_blame": {
+      "enabled": false,
+      "show_commit_summary": true,
+      "delay_ms": 500,
+    },
+    "branch_picker": {
+      "show_author_name": true,
+    },
+    "hunk_style": "unstaged_hollow",
+  },
+  // self-hosted GitHub, GitLab, or Bitbucket instances
+  // "git_hosting_providers": [],
+
+  // 12. Collaboration
+  "calls": {
+    "share_on_join": false,
+    "mute_on_join": true,
+  },
+  "audio": {
+    "experimental.legacy_audio_compatible": true,
+    "experimental.denoise": true,
+    "experimental.auto_speaker_volume": false,
+    "experimental.auto_microphone_volume": false,
+    "experimental.rodio_audio": true,
+  },
+
+  // 13. AI
+  // "disable_ai": false,
+  "agent": {
+    // "single_file_review": true,
+    // "message_editor_min_lines": 4,
+
+    // Customize models.
+    // You can assign distinct and specific models for the following AI-powered features
+    // "default_model": {
+    //   "provider": "zed.dev",
+    //   "model": "claude-sonnet-4",
+    // },
+    // "inline_assistant_model": {
+    //   "provider": "anthropic",
+    //   "model": "claude-3-5-sonnet",
+    // },
+    // "commit_message_model": {
+    //   "provider": "openai",
+    //   "model": "gpt-4o-mini",
+    // },
+    // "thread_summary_model": {
+    //   "provider": "google",
+    //   "model": "gemini-2.0-flash",
+    // },
+
+    // This setting is encouraged for more thoughtful prompt crafting Zed.
+    // It changes the message sending behavior to prevent accidental submissions
+    // and give you more time to compose your prompts carefully.
+    //  - Multi-line prompts: You want to write longer, more detailed prompts with multiple paragraphs
+    //    without worrying about accidentally sending incomplete messages
+    //  - Thoughtful composition: You want to take your time crafting the perfect prompt,
+    //    adding context mentions, and reviewing before sending
+    //  - Prevent mistakes: Avoid accidentally sending half-written messages with an accidental Enter press
+    // "inline_assistant_model": {
+    //   "provider": "copilot_chat",
+    //   "model": "gpt-5-mini",
+    // },
+    "default_profile": "write",
+    "default_model": {
+      "provider": "zed.dev",
+      "model": "claude-sonnet-4-5",
+    },
+    // Make a modifier (cmd on macOS, ctrl on Linux) required to send messages, more thoughtful prompt crafting.
+    "use_modifier_to_send": true,
+    // "expand_terminal_card": true,
+    // "expand_edit_card": true,
+    "play_sound_when_agent_done": true,
+    // "notify_when_agent_waiting": "primary_screen",
+    "enable_feedback": false,
+    // allow the agent to run commands without asking you for permission.
+    "always_allow_tool_actions": false,
+    "button": true,
+  },
+
+  "show_edit_predictions": false, // disable automatic Edit Prediction on buffers as typing.
+  "edit_predictions": {
+    // "enabled_in_text_threads": true,
+    // "mode": "eager", // (default): predictions are displayed inline as long as it doesn't conflict with lsp completions
+    // "mode": "subtle"
+    // "disabled_globs": [
+    //   "**/.env*",
+    //   "**/*.pem",
+    //   "**/*.key",
+    //   "**/*.cert",
+    //   "**/*.crt",
+    //   "**/.dev.vars",
+    //   "**/secrets.yml"
+    // ]
+  },
+  // "edit_predictions_disabled_in": [],
+  "features": {
+    // or copilot, or "none" for completely turn off edit prediction across all providers
+    "edit_prediction_provider": "zed",
+  },
+
+  // 14. Network
+  // "proxy": null
+  // "server_url": "https://zed.dev",
+  // "read_ssh_config": true,
+
+  // Direnv Integration
+  // "load_direnv": "direct",
+
+  // Journal -- log
+  "journal": {
+    "path": "~/.local/state/zed",
+    "hour_format": "hour24",
+  },
+
+  // Zed reads the same settings.json across all release channels (Stable, Preview or Nightly)
+  "nightly": {
+    "theme": "Ayu Dark",
+    // ... other settings to merge into base configuration
+  },
+  "preview": {
+    "theme": "Gruvbox Dark Soft",
+  },
+}

@@ -1,0 +1,37 @@
+# https://EditorConfig.org
+
+# top-most EditorConfig file
+root = true
+
+[*]
+charset = utf-8
+# Unix-style newlines with a newline ending every file
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# space for default indentation
+indent_style = space
+indent_size = 4
+
+# It is acceptable and often preferred to leave certain EditorConfig properties unspecified.
+# the tab is still the character specifically designed for indentation except Python or something similar
+
+[*.{html,lua,json,sh}]
+indent_style = space
+indent_size = 2
+
+[*.{py}]
+indent_style = tab
+max_line_length = 79
+
+[*.{txt}]
+max_line_length = 120
+trim_trailing_whitespace = false
+
+[*.{go,mod}]
+indent_style = tab
+tab_width = 4
+
+[.gitconfig]
+indent_style = tab

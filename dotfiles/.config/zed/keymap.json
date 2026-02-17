@@ -1,0 +1,2175 @@
+[
+  // context model tree
+  // global (system)
+  //   - Workspace
+  //     -- Dock(left, right, bottom)
+  //       - ProjectPanel
+  //       - GitPanel
+  //       - OutlinePanel
+  //       - CollabPanel
+  //       - NotificationPanel
+  //       - AgentPanel
+  //         - AcpThread
+  //           - MessageEditor
+  //       - Pane (only for Terminal)
+  //         - Terminal
+  //       - DebugPanel
+  //           - BreakpointList
+  //     -- Pane
+  //       - Editor(*)
+  //       - KeyContextView
+  //       - Diagnostics
+  //       - ProjectSearchBar
+  //     -- Command_Palette
+  //       - Picker
+  //         - Editor (mode == single-line)
+  //     -- FileFinder
+  //       - Picker
+  //     -- menu
+  //   - RulesLibrary
+
+  // The common Fn key combinations that emulate navigation keys on compact keyboards (especially Mac laptops)
+  //   - fn-Left Arrow → Home (jump to beginning of line)
+  //   - fn-Right Arrow → End (jump to end of line)
+  //   - fn-Up Arrow → Page Up
+  //   - fn-Down Arrow → Page Down
+  //   - fn-Backspace → Delete (forward delete, not backspace)
+  //
+
+  // Search and match (Vim mode, editor and project search)
+  //   vim search mode     buffer_search             project_search      memo
+  //     /, ?              super-f                  super-shift-f       Prompt
+  //     *, #                                                           */# change text in search_box, and find the next match of text in search_box, switch to normal mode.
+  //                       ctrl-*, ctrl-#, ]/[s     ctrl-*, ctrl-#,     ctrl-*/# find next occurrence of selected text or word under cursor. no change in search_box.
+  //     n, N                                                           n/N moves cursor to the next match of text in search_box.
+  //                       ctrl-n/N                 ctrl-n/N            ctrl-*/# find next occurrence of selected text or word under cursor. no change in search_box.
+  //     gn, gN                                                         extends selection to next occurrence of text in search_box.
+  //     gl, gL            ctrl-l/L                 ctrl-l/L            extends multicursor
+  //     ga                ctrl-shift-a             ctrl-shift-a        multicursor
+  // -- Vim's search mode
+  //     "/": "vim::Search",
+  //     "?": ["vim::Search", { "backwards": true }],
+  //     "*/#": "vim::MoveToNext/Previous", // shortcut for search current word
+  //    A match is whatever you last searched for using / or ? in vim mode
+  //     "n/N": "vim::MoveToNext/PreviousMatch",  // moves cursor to the next occurrence
+  //     "g n/N": "vim::SelectNext/PreviousMatch",  // select to next match, adds the next match to the selection without moving cursor,
+  //
+  //     "g l/L": "vim::SelectNext/Previous", // select, nothing to do with / or ?, creates multiple cursors/selections at once
+  // -- editor's search or project's search
+  //    A match is whatever is in the editor's find box (search query), It's using the editor's built-in find system, not vim's
+  //      super-(alt)-f: buffer_search::Deploy
+  //      super-shift-f(h): project_search::Deploy
+  //      ctrl-n/N: editor::FindNextMatch/FindPreviousMatch // jumping through matches (word under cursor) one at a time
+  //      ctrl-*/#, search::SelectNextMatch, search::SelectPreviousMatch, // select next occurrence of the search "query"
+  //      "]/[ s": ["editor::SelectNext/Previous", { "replace_newest": true }],
+  //      ctrl-l/L,
+  //      *** editor::FindNextMatch is similar to editor::SelectNext with "replace_newest": true, but with special handling for multiple selections
+  //      "g a"/"ctrl-shift-a": "editor::SelectAllMatches", select all the occurrence of the selected "text" or "word" under cursor
+  //      search::SelectAllMatches, select all the occurrence of the search "query"
+
+  // editor with multibuffer, a special editor(view)
+  // multibuffer, buffer content load from:
+  //  - selections      (super-shift-m)                     open with editor::OpenSelectionsInMultibuffer ,
+  //  - project (super-shift-f)                     pane::DeploySearch, project_search::SearchInNew
+  //  - diagnostics     (super-shift-x, ctrl-shift-x)       diagnostics::Deploy, diagnostics::DeployCurrentFile
+  //  - references      (shift-f12/grr/gA/)   editor::FindAllReferences
+  //  - other lsp        gd/ctrl-]/f12,                      editor:GoToDefinition, editor:GoToType, if there are multiple possible definitions.
+  //  - git diff
+
+  // AI Interaction Features:
+  //    -- Agent Panel (super-ctrl-i, agent: new thread): a full-fledged ai text editor.
+  //       interact with many LLMs and coding agents that can help with various types of tasks,
+  //       generating code, codebase understanding, and other general inquiries like writing emails, documentation, and more.
+  //    -- Inline Assistant: (super-shift-i, ): transform and generate code via natural language prompts.
+  //       The Inline Assistant allows you to send the current selection (or the current line) to a language model
+  //       and modify the selection with the language model's response.
+  //    -- Edit Prediction (ctrl-shift-space): inline code completions with ai, automatically suggest edits.
+  {
+    // global keybinds: app scope, use <super-key>
+    "use_key_equivalents": true,
+    "bindings": {
+      // default menu bindings
+      "home": "menu::SelectFirst",
+      "end": "menu::SelectLast",
+      "tab": "menu::SelectNext",
+      "shift-tab": "menu::SelectPrevious",
+      "ctrl-n": "menu::SelectNext",
+      "ctrl-p": "menu::SelectPrevious",
+      "down": "menu::SelectNext",
+      "up": "menu::SelectPrevious",
+      "enter": "menu::Confirm",
+      "shift-enter": "menu::SecondaryConfirm",
+      "escape": "menu::Cancel",
+
+      // "alt-shift-enter": "menu::Restart",
+      "super-=": ["zed::IncreaseBufferFontSize", { "persist": false }],
+      "super--": ["zed::DecreaseBufferFontSize", { "persist": false }],
+      "super-0": ["zed::ResetBufferFontSize", { "persist": false }],
+      "super-+": ["zed::IncreaseUiFontSize", { "persist": false }],
+      "super-_": ["zed::DecreaseUiFontSize", { "persist": false }],
+      "super-)": ["zed::ResetUiFontSize", { "persist": false }], // super-shift-0
+      // Resets all zoom levels (UI and buffer font sizes, including in the agent panel) to their default values.
+      "super-ctrl-0": ["zed::ResetAllZoom", { "persist": false }],
+
+      "super-q": "zed::Quit",
+      "super-h": "zed::Hide",
+      "super-alt-h": "zed::HideOthers",
+      "super-m": "zed::Minimize",
+      "super-z": "zed::Zoom", // toggle zomm in/out
+      "super-shift-z": "zed::ToggleFullScreen", // toggle fullscreen
+      "super-shift-p": "command_palette::Toggle",
+      "super-k ,": "zed::OpenSettings",
+      "super-k .": "agent::OpenSettings",
+      "super-k h": "agent::OpenHistory",
+      "super-k l": "agent::OpenRulesLibrary",
+      "super-k shift-p": "agent::ManageProfiles",
+
+      // "super-k shift-i": "dev::ToggleInspector", // Only available in debug builds: opens an element inspector for development.
+      "super-k k": "zed::OpenKeymap",
+      "super-k p": "settings_profile_selector::Toggle",
+      "super-k shift-s": "zed::OpenSettingsFile",
+      "super-k shift-t": "theme_selector::Toggle",
+      "super-k alt-t": "icon_theme_selector::Toggle",
+      "super-k x": "zed::Extensions",
+      "super-k shift-h": "zed::About",
+      "super-k shift-d": "dev::OpenKeyContextView",
+    },
+  },
+  {
+    "context": "menu",
+    "bindings": {
+      "g g": "menu::SelectFirst",
+      "shift-g": "menu::SelectLast",
+      "j": "menu::SelectNext",
+      "k": "menu::SelectPrevious",
+    },
+  },
+  {
+    // Workspace scope,
+    "context": "Workspace",
+    "use_key_equivalents": true,
+    "bindings": {
+      "super-n": "workspace::NewFile",
+      "super-shift-n": "workspace::NewWindow",
+      "super-shift-t": "workspace::NewTerminal",
+      "super-ctrl-t": "workspace::OpenInTerminal", // Opens(new) the current location in terminal.
+      "super-alt-f": "workspace::NewSearch", // new project search
+      "super-shift-w": "workspace::CloseWindow",
+
+      "super-o": "workspace::Open",
+      "super-r": "projects::OpenRecent",
+      "super-shift-r": "projects::OpenRemote",
+      "super-p": "file_finder::Toggle", // find file in Workspace or project
+      "super-tab": "tab_switcher::ToggleAll", // find buffer, -> like Prompt symbol
+
+      "super-s": "workspace::Save",
+      "super-shift-s": "workspace::SaveAs",
+      "super-alt-s": "workspace::SaveAll",
+      "super-alt-a": "workspace::AddFolderToProject", // i for include
+
+      "super-b": "workspace::ToggleLeftDock",
+      "super-shift-b": "workspace::ToggleRightDock",
+      "super-j": "workspace::ToggleBottomDock",
+      "super-|": "workspace::ToggleAllDocks",
+
+      // super-w  - for workspace (window and dock, like tabpage in vim)
+      // ctrl-w - inverse w, for pane, panel (window in vim )
+
+      // toggle focus, get or lose cursor without change the visiblity of panel.
+      "super-e": "editor::ToggleFocus", // Toggles focus back to the 'last' active editor/buffer.
+      "super-t": "terminal_panel::Toggle", // toggle or new terminal
+      "alt-z": "workspace::ToggleZoom", // Toggles zoom on the active pane.
+      "super-alt-z": "workspace::ToggleZoom", // Toggles zoom on the active pane.
+      "super-alt-e": "project_panel::ToggleFocus", // tree (E)xplorer
+      "super-alt-o": "outline_panel::ToggleFocus", // buffer symbols
+      "super-alt-shift-o": "project_symbols::Toggle", // project symbols
+      "super-alt-g": "git_panel::ToggleFocus",
+      "super-alt-d": "debug_panel::ToggleFocus",
+      "super-alt-i": "agent::ToggleFocus",
+      // "super-i": "agent::ToggleAgentPane", // not works
+      "super-alt-t": "terminal_panel::ToggleFocus",
+      "super-alt-n": "notification_panel::ToggleFocus", // info
+      "super-alt-c": "collab_panel::ToggleFocus",
+
+      "fn-w": "window::MergeAllWindows", // merge windows and navigate forward and backward.
+      "super-w w": "workspace::ActivateNextWindow",
+      "super-w shift-w": "workspace::ActivatePreviousWindow",
+
+      "super-w f": "workspace::FollowNextCollaborator", // follow
+      "super-w shift-f": "workspace::Unfollow",
+      "super-w p": "workspace::CopyPath",
+      "super-w shift-p": "workspace::CopyRelativePath",
+
+      "super-w l": "lsp_tool::ToggleMenu", // lsp (start/stop lsp server or view log)
+      "super-w shift-l": "language_selector::Toggle", // language selector (format, highlight ...)
+      "super-w shift-t": "toolchain::AddToolchain",
+
+      "ctrl-w w": "workspace::ActivateNextPane", // lack of ActivateLastPane
+      "ctrl-w p": "workspace::ActivatePreviousPane",
+      "ctrl-w n": "workspace::ActivateNextPane",
+      "ctrl-w h": "workspace::ActivatePaneLeft",
+      "ctrl-w l": "workspace::ActivatePaneRight",
+      "ctrl-w k": "workspace::ActivatePaneUp",
+      "ctrl-w j": "workspace::ActivatePaneDown",
+
+      "ctrl-w ctrl-w": "workspace::ActivateNextPane",
+      "ctrl-w ctrl-p": "workspace::ActivatePreviousPane",
+      "ctrl-w ctrl-n": "workspace::ActivateNextPane",
+      "ctrl-w ctrl-h": "workspace::ActivatePaneLeft",
+      "ctrl-w ctrl-l": "workspace::ActivatePaneRight",
+      "ctrl-w ctrl-k": "workspace::ActivatePaneUp",
+      "ctrl-w ctrl-j": "workspace::ActivatePaneDown",
+
+      "ctrl-w 1": ["workspace::ActivatePane", 0],
+      "ctrl-w 2": ["workspace::ActivatePane", 1],
+      "ctrl-w 3": ["workspace::ActivatePane", 2],
+      "ctrl-w 4": ["workspace::ActivatePane", 3],
+      "ctrl-w 5": ["workspace::ActivatePane", 4],
+      "ctrl-w 6": ["workspace::ActivatePane", 5],
+      "ctrl-w 7": ["workspace::ActivatePane", 6],
+      "ctrl-w 8": ["workspace::ActivatePane", 7],
+      "ctrl-w 9": ["workspace::ActivatePane", 8],
+      "ctrl-w 0": ["workspace::ActivatePane", 9],
+      "ctrl-w ctrl-1": ["workspace::ActivatePane", 0],
+      "ctrl-w ctrl-2": ["workspace::ActivatePane", 1],
+      "ctrl-w ctrl-3": ["workspace::ActivatePane", 2],
+      "ctrl-w ctrl-4": ["workspace::ActivatePane", 3],
+      "ctrl-w ctrl-5": ["workspace::ActivatePane", 4],
+      "ctrl-w ctrl-6": ["workspace::ActivatePane", 5],
+      "ctrl-w ctrl-7": ["workspace::ActivatePane", 6],
+      "ctrl-w ctrl-8": ["workspace::ActivatePane", 7],
+      "ctrl-w ctrl-9": ["workspace::ActivatePane", 8],
+      "ctrl-w ctrl-0": ["workspace::ActivatePane", 9],
+
+      // shift: move
+      "ctrl-w shift-h": "workspace::MovePaneLeft",
+      "ctrl-w shift-l": "workspace::MovePaneRight",
+      "ctrl-w shift-k": "workspace::MovePaneUp",
+      "ctrl-w shift-j": "workspace::MovePaneDown",
+
+      "ctrl-w alt-h": "workspace::SwapPaneLeft",
+      "ctrl-w alt-l": "workspace::SwapPaneRight",
+      "ctrl-w alt-k": "workspace::SwapPaneUp",
+      "ctrl-w alt-j": "workspace::SwapPaneDown",
+
+      "ctrl-w |": "workspace::NewFileSplitVertical",
+      "ctrl-w -": "workspace::NewFileSplitHorizontal",
+
+      // zed should have "workspace::CloseActivePane" command with 'window' context
+      // Closes all items and panes in the workspane",
+      "ctrl-w o": "workspace::CloseInactiveTabsAndPanes", // Make the current pane the only one on the screen
+      "ctrl-w ctrl-o": "workspace::CloseInactiveTabsAndPanes",
+
+      // search and replace in files
+      "super-shift-f": "pane::DeploySearch",
+      "super-shift-h": ["pane::DeploySearch", { "replace_enabled": true }],
+      "super-shift-x": "diagnostics::Deploy",
+
+      "f5": "debugger::Start",
+      "ctrl-f5": "debugger::Rerun", // Reruns the last debugging session.
+      // "ctrl-f5": "RunWithoutDebugging", //
+      "super-f9": "debugger::ClearAllBreakpoints",
+
+      // git operations globally (shift-*)
+      "super-g g": "git::Clone",
+      "super-g i": "git::Init",
+      "super-g b": "git::Switch",
+      "super-g o": "git::OpenModifiedFiles",
+
+      "super-g f": "git::Fetch",
+      "super-g p": "git::Pull",
+      "super-g r": "git::PullRebase",
+      "super-g shift-p": "git::Push",
+      "super-g d": "git::Diff", // Shows the diff between the working directory and the index.
+      "super-g a": "git::Add", // Adds files to the git staging area.
+      "super-g c": "git::Commit",
+      "super-g shift-c": "git::Amend",
+      "super-g h": "git::ViewCommitFromHistory", // git log. BUG, ref: "git::FileHistory" shows the git history for the current file.
+
+      "super-g x": "git::RestoreTrackedFiles", // Restores all tracked files to their last committed state.
+      "super-g backspace": "git::TrashUntrackedFiles", // Moves all untracked files to trash.
+      "super-g s": "git::StageAll",
+      "super-g u": "git::UnstageAll",
+      "super-g w": "git::Worktree", // since git 2.5, replace git stash
+
+      // TODO:
+      // toast notifications are the lightweight, friendly way applications like Zed communicate non-critical information
+      // to users without demanding their immediate attention or disrupting their work.
+      // "alt-shift-enter": "toast::RunAction",
+
+      // "context": "Workspace && !Terminal",
+      // All task parameters are captured and unchanged between reruns by default.
+      // Use the `"reevaluate_context"` parameter to control this.
+      // "ctrl-shift-r": ["task::Rerun", { "reevaluate_context": false }],
+      // also possible to spawn tasks by name:
+      // "foo-bar": ["task::Spawn", { "task_name": "MyTask", "reveal_target": "dock" }]
+      // or by tag:
+      // "foo-bar": ["task::Spawn", { "task_tag": "MyTag" }],
+      "alt-shift-t": ["task::Spawn", { "reveal_target": "center" }],
+      "alt-t": ["task::Rerun", { "reevaluate_context": false }],
+    },
+  },
+  {
+    "context": "Workspace && debugger_running",
+    "use_key_equivalents": true,
+    "bindings": {
+      "f5": "zed::NoAction",
+      "shift-f5": "debugger::Stop",
+      "f6": "debugger::Pause",
+    },
+  },
+  {
+    // Triggered when a thread stops at a breakpoint or exception,
+    "context": "Workspace && debugger_stopped",
+    "use_key_equivalents": true,
+    "bindings": {
+      "f5": "debugger::Continue",
+      "shift-f5": "debugger::Stop",
+
+      // Reruns the current debugging session with the same configuration.
+      "super-shift-f5": "debugger::RerunSession", // Reruns the current debugging session with the same configuration.
+      "super-ctrl-f5": "debugger::Restart", // Restarts the current debugging session.
+      "f10": "debugger::StepOver",
+      "f11": "debugger::StepInto",
+      "shift-f11": "debugger::StepOut",
+      "ctrl-f10": "debugger::RunToCursor",
+    },
+  },
+  {
+    // Pane act as Tabpage in vim
+    "context": "Pane",
+    "use_key_equivalents": true,
+    "bindings": {
+      // ReopenClosedItem seems has a bug.
+      "super-6": "pane::ReopenClosedItem",
+      "super-^": "pane::ReopenClosedItem",
+
+      "ctrl-6": "pane::AlternateFile",
+      "ctrl-^": "pane::AlternateFile",
+      "ctrl-o": "pane::GoBack", // <C-o> <C-i> in vim
+      "ctrl-i": "pane::GoForward",
+
+      "ctrl-k |": "pane::SplitVertical",
+      "ctrl-k -": "pane::SplitHorizontal",
+      "ctrl-k k": "pane::SplitUp",
+      "ctrl-k j": "pane::SplitDown",
+      "ctrl-k h": "pane::SplitLeft",
+      "ctrl-k l": "pane::SplitRight",
+      "ctrl-shift-d": "pane::SplitRight",
+
+      // ctrl-d, EOF: a signal that tells a program input has ended, often used to exit the shell or a running command.
+      "ctrl-q": "pane::CloseActiveItem",
+
+      // Close all items (editors, ...) except pinned.
+      // Pinning tab is useful for keeping important files always to be accessible while working on a project.
+      "ctrl-k c": ["pane::CloseAllItems", { "close_pinned": false }],
+      "ctrl-k shift-c": ["pane::CloseAllItems", { "close_pinned": true }],
+      "ctrl-k alt-c": ["pane::CloseCleanItems", { "close_pinned": false }],
+      // Closes all items that have no unsaved changes.
+      "ctrl-k o": ["pane::CloseOtherItems", { "close_pinned": false }],
+      "ctrl-k shift-o": ["pane::CloseOtherItems", { "close_pinned": true }],
+
+      "ctrl-k t": "pane::TogglePinTab",
+      "ctrl-k s": "pane::SwapItemLeft",
+      "ctrl-k shift-s": "pane::SwapItemRight",
+
+      "ctrl-k n": "pane::ActivatePreviousItem",
+      "ctrl-k p": "pane::ActivateNextItem",
+      "ctrl-k 1": ["pane::ActivateItem", 0],
+      "ctrl-k 2": ["pane::ActivateItem", 1],
+      "ctrl-k 3": ["pane::ActivateItem", 2],
+      "ctrl-k 4": ["pane::ActivateItem", 3],
+      "ctrl-k 5": ["pane::ActivateItem", 4],
+      "ctrl-k 6": ["pane::ActivateItem", 5],
+      "ctrl-k 7": ["pane::ActivateItem", 6],
+      "ctrl-k 8": ["pane::ActivateItem", 7],
+      "ctrl-k 9": ["pane::ActivateItem", 8],
+      "ctrl-k 0": "pane::ActivateLastItem",
+    },
+  },
+  {
+    "context": "Pane && buffer_search_deployed",
+    "use_key_equivalents": true,
+    "bindings": {
+      "alt-c": "search::ToggleCaseSensitive", // Toggles case-sensitive search.
+      "alt-w": "search::ToggleWholeWord", // Toggles whole word matching.
+      "alt-x": "search::ToggleRegex", // Toggles regular expression mode.
+      "alt-s": "search::ToggleSelection", // Toggles searching within selection only.
+      "alt-h": "search::ToggleReplace", // Toggles the replace interface.
+    },
+  },
+
+  // EditorMode:
+  // -- Full Mode, standard, full-featured code editor mode, complete editing capabilities.
+  //    used for normal file editing in the main workspace
+  //    supports scrolling, multiple lines, syntax highlighting, and all editor features.
+  // -- AutoHeight Mode, automatically adjusts its height based on content
+  //    useful for input fields that need to expand as you type
+  //    an example: the agent message editor
+  // -- SingleLine Mode,restricts the editor to a single line of text input, no vim_mode support
+  //    Used for simple text input fields like search boxes or command inputs
+  //    Disables features that don't make sense for single-line input (like scrolling across multiple lines)
+  {
+    // act as single window in vim, editor take different actions accroding to the current mode
+    "context": "Editor",
+    "use_key_equivalents": true,
+    "bindings": {
+      "escape": "editor::Cancel",
+      "ctrl-[": "editor::Cancel",
+      "tab": "editor::Tab",
+      "shift-tab": "editor::Backtab",
+      "delete": "editor::Delete",
+      "backspace": "editor::Backspace",
+
+      "left": "editor::MoveLeft",
+      "right": "editor::MoveRight",
+      "shift-left": "editor::SelectLeft",
+      "shift-right": "editor::SelectRight",
+      "ctrl-shift-left": "editor::SelectToPreviousWordStart", // cursorWordLeftSelect
+      "ctrl-shift-right": "editor::SelectToNextWordEnd", // cursorWordRightSelect
+      "super-shift-left": [
+        "editor::SelectToBeginningOfLine",
+        { "stop_at_soft_wraps": true, "stop_at_indent": true },
+      ],
+      "super-shift-right": [
+        "editor::SelectToEndOfLine",
+        { "stop_at_soft_wraps": true },
+      ],
+      "super-l": "editor::SelectLine",
+      "super-a": "editor::SelectAll",
+
+      "super-x": "editor::Cut",
+      "super-d": "editor::DeleteLine",
+      "super-c": "editor::Copy",
+      "super-shift-c": "editor::CopyAndTrim",
+      "super-v": "editor::Paste",
+
+      "ctrl-t": "editor::Transpose",
+      "ctrl-z": "editor::Undo",
+      "ctrl-shift-z": "editor::Redo",
+    },
+  },
+  {
+    "context": "Editor && mode == single_line",
+    "use_key_equivalents": true,
+    "bindings": {
+      "ctrl-a": "editor::MoveToBeginningOfLine",
+      "ctrl-e": "editor::MoveToEndOfLine",
+
+      "ctrl-h": "editor::Backspace",
+      "ctrl-w": [
+        "editor::DeleteToPreviousWordStart",
+        { "ignore_newlines": false, "ignore_brackets": false },
+      ],
+      "ctrl-shift-w": [
+        "editor::DeleteToNextWordEnd",
+        { "ignore_newlines": false, "ignore_brackets": false },
+      ],
+      "ctrl-u": "editor::DeleteToBeginningOfLine",
+      "ctrl-shift-u": "editor::DeleteToEndOfLine",
+    },
+  },
+  {
+    "context": "Editor && (mode == full || mode == auto_height)",
+    "use_key_equivalents": true,
+    "bindings": {
+      "enter": "editor::Newline",
+
+      "up": "editor::MoveUp",
+      "down": "editor::MoveDown",
+
+      "alt-k": "editor::MoveLineUp",
+      "alt-j": "editor::MoveLineDown",
+
+      "shift-up": "editor::SelectUp",
+      "shift-down": "editor::SelectDown",
+      "shift-pageup": "editor::SelectPageUp",
+      "shift-pagedown": "editor::SelectPageDown",
+      "ctrl-shift-up": "editor::SelectToStartOfParagraph",
+      "ctrl-shift-down": "editor::SelectToEndOfParagraph",
+      "super-shift-up": "editor::SelectToBeginning",
+      "super-shift-down": "editor::SelectToEnd",
+
+      // Adds a cursor above the current selection.
+      "ctrl-alt-k": ["editor::AddSelectionAbove", { "skip_soft_wrap": true }],
+      "ctrl-alt-j": ["editor::AddSelectionBelow", { "skip_soft_wrap": true }],
+    },
+  },
+  {
+    "context": "!ContextEditor > Editor && mode == full",
+    "use_key_equivalents": true,
+    "bindings": {
+      "super-shift-m": "editor::OpenSelectionsInMultibuffer",
+      "ctrl-shift-m": "editor::OpenContextMenu",
+
+      // buffer search and replace
+      "super-f": "buffer_search::Deploy",
+      // "super-ctrl-f": "buffer_search::DeployReplace",
+
+      // Using `ctrl-space` / `ctrl-shift-space` in Zed requires disabling the macOS global shortcut.
+      // System Preferences->Keyboard->Keyboard Shortcuts->Input Sources->Select the previous input source (uncheck)
+      "ctrl-space": "editor::ShowCompletions",
+
+      "ctrl-s": "editor::ShowSignatureHelp",
+      "f9": "editor::ToggleBreakpoint",
+      "alt-f9": "editor::EnableBreakpoint",
+      "alt-shift-f9": "editor::DisableBreakpoint",
+      "shift-f9": "editor::EditLogBreakpoint",
+
+      "f12": "editor::GoToDefinitionSplit",
+      "alt-f12": "editor::GoToTypeDefinitionSplit",
+      "shift-f12": "editor::GoToImplementationSplit",
+
+      "super-shift-i": "assistant::InlineAssist", // Deploys the assistant interface, popup from editor
+      "super->": "agent::AddSelectionToThread",
+      "super-<": "assistant::InsertIntoEditor",
+
+      "ctrl-alt-l": "editor::CopyPermalinkToLine",
+    },
+  },
+  {
+    // editor with multibuffer, a special editor(view)
+    // multibuffer, special buffer (content) from
+    //  - selections (editor::OpenSelectionsInMultibuffer),
+    //  - project search,
+    //  - diagnostics
+    //  - references ...
+    //  - git diff
+    "context": "!ContextEditor > Editor && mode == full && multibuffer",
+    "use_key_equivalents": true,
+    "bindings": {
+      "super-}": "editor::ExpandExcerpts",
+      "super-shift-space": "editor::OpenExcerpts",
+      "super-ctrl-space": "editor::OpenExcerptsSplit",
+
+      "ctrl-shift-up": "editor::SelectToStartOfExcerpt",
+      "ctrl-shift-down": "editor::SelectToStartOfNextExcerpt",
+
+      "ctrl-alt-r": "project_search::ToggleAllSearchResults",
+
+      // Works with: Project-wide search panel UI, vs. buffer_search::selectNextMatch
+      "ctrl-n": "search::SelectNextMatch",
+      "ctrl-shift-n": "search::SelectPreviousMatch",
+    },
+  },
+  {
+    "context": "Editor && renaming",
+    "use_key_equivalents": true,
+    "bindings": {
+      "enter": "editor::ConfirmRename",
+    },
+  },
+  {
+    "context": "Editor && (showing_code_actions || showing_completions)",
+    "use_key_equivalents": true,
+    "bindings": {
+      "up": "editor::ContextMenuPrevious",
+      "down": "editor::ContextMenuNext",
+      "ctrl-p": "editor::ContextMenuPrevious",
+      "ctrl-n": "editor::ContextMenuNext",
+
+      "pageup": "editor::ContextMenuFirst", // fn-up
+      "pagedown": "editor::ContextMenuLast", // fn-down
+    },
+  },
+  {
+    "context": "Editor && showing_code_actions",
+    "use_key_equivalents": true,
+    "bindings": {
+      "enter": "editor::ConfirmCodeAction",
+    },
+  },
+  {
+    "context": "Editor && showing_completions",
+    "use_key_equivalents": true,
+    "bindings": {
+      "enter": "editor::ConfirmCompletion", // insert completion without replace current text or surfix
+      "shift-enter": "editor::ConfirmCompletionReplace",
+      "tab": "editor::ComposeCompletion",
+    },
+  },
+  {
+    "context": "Editor && in_snippet && !showing_completions",
+    "use_key_equivalents": true,
+    "bindings": {
+      "tab": "editor::NextSnippetTabstop",
+      "shift-tab": "editor::PreviousSnippetTabstop",
+    },
+  },
+  {
+    "context": "Editor && showing_signature_help && !showing_completions",
+    "bindings": {
+      "tab": "editor::SignatureHelpNext",
+      "shift-tab": "editor::SignatureHelpPrevious",
+    },
+  },
+  {
+    "context": "Editor && editor_agent_diff",
+    "use_key_equivalents": true,
+    "bindings": {
+      "super-y": "agent::Keep",
+      "super-shift-y": "agent::KeepAll",
+      "super-u": "agent::Reject",
+      "super-shift-u": "agent::RejectAll",
+      "super-shift-d": "agent::OpenAgentDiff",
+    },
+  },
+  {
+    "context": "Editor && !edit_prediction",
+    "use_key_equivalents": true,
+    "bindings": {
+      // invoke code completion with ai vs. "ctrl-space": "editor::ShowCompletions",
+      "ctrl-shift-space": "editor::ShowEditPrediction",
+    },
+  },
+  {
+    "context": "Editor && edit_prediction",
+    "use_key_equivalents": true,
+    "bindings": {
+      // By default, tab is used to accept edit predictions.
+      "tab": "editor::AcceptEditPrediction",
+      "enter": "editor::AcceptEditPrediction",
+
+      "alt-enter": "editor::AcceptNextWordEditPrediction",
+      "ctrl-tab": "editor::NextEditPrediction",
+      "ctrl-shift-tab": "editor::PreviousEditPrediction",
+    },
+  },
+  {
+    "context": "Editor && edit_prediction_conflict",
+    "use_key_equivalents": true,
+    "bindings": {
+      // "tab": "editor::AcceptEditPrediction",
+      "ctrl-enter": "editor::AcceptEditPrediction",
+      "ctrl-alt-enter": "editor::AcceptNextWordEditPrediction",
+    },
+  },
+  {
+    "context": "Editor && extension == svg",
+    "use_key_equivalents": true,
+    "bindings": {
+      "super-alt-v": "svg::OpenPreview",
+      "super-alt-shift-v": "svg::OpenPreviewToTheSide",
+    },
+  },
+  {
+    "context": "Editor && (extension == md || extension == markdown)",
+    "use_key_equivalents": true,
+    "bindings": {
+      "super-alt-v": "markdown::OpenPreview",
+      "super-alt-shift-v": "markdown::OpenPreviewToTheSide",
+    },
+  },
+  // ----------------------------------------------------------------------------------------------
+  // Vim mode is enabled,
+  {
+    // Currently an alias for vim_mode == normal || vim_mode == visual || vim_mode == operator,
+    // but the definition may change over time
+    "context": "VimControl && !menu",
+    "bindings": {
+      "i": ["vim::PushObject", { "around": false }],
+      "a": ["vim::PushObject", { "around": true }],
+      "v": "vim::ToggleVisual",
+      "shift-v": "vim::ToggleVisualLine",
+      "ctrl-v": "vim::ToggleVisualBlock",
+      "shift-r": "vim::ToggleReplace",
+      "g shift-r": "vim::PushReplaceWithRegister",
+
+      "backspace": "vim::WrappingLeft",
+      "space": "vim::WrappingRight",
+      "h": "vim::Left",
+      "l": "vim::Right",
+      "j": "vim::Down",
+      "k": "vim::Up",
+
+      "tab": "vim::Tab",
+      "shift-tab": "vim::Tab",
+
+      // "home": "vim::StartOfLine",
+      "0": "vim::StartOfLine",
+      "enter": "vim::NextLineStart", // line downward, on the first non-blank character
+      "ctrl-m": "vim::NextLineStart", // BUG: move cursor to startofline, which is different with native vim
+      "+": "vim::NextLineStart",
+      "-": "vim::PreviousLineStart", // - minus, lines upward, on the first non-blank character
+      "^": "vim::FirstNonWhitespace",
+      // "end": "vim::EndOfLine",
+      "$": "vim::EndOfLine",
+      "_": "vim::StartOfLineDownward", // _ underscore, count - 1 lines downward, on the first non-blank characte
+      "g _": "vim::EndOfLineDownward",
+      "g g": "vim::StartOfDocument",
+      "shift-g": "vim::EndOfDocument",
+
+      "{": "vim::StartOfParagraph",
+      "}": "vim::EndOfParagraph",
+      "(": "vim::SentenceBackward",
+      ")": "vim::SentenceForward",
+      "|": "vim::GoToColumn",
+
+      // Word motions
+      "w": "vim::NextWordStart",
+      "e": "vim::NextWordEnd",
+      "b": "vim::PreviousWordStart",
+      "g e": "vim::PreviousWordEnd",
+
+      // Subword motions
+      // "w": "vim::NextSubwordStart",
+      // "b": "vim::PreviousSubwordStart",
+      // "e": "vim::NextSubwordEnd",
+      // "g e": "vim::PreviousSubwordEnd",
+      "shift-w": ["vim::NextWordStart", { "ignore_punctuation": true }],
+      "shift-e": ["vim::NextWordEnd", { "ignore_punctuation": true }],
+      "shift-b": ["vim::PreviousWordStart", { "ignore_punctuation": true }],
+      "g shift-e": ["vim::PreviousWordEnd", { "ignore_punctuation": true }],
+
+      "f": ["vim::PushFindForward", { "before": false, "multiline": false }],
+      "shift-f": [
+        "vim::PushFindBackward",
+        { "after": false, "multiline": false },
+      ],
+      "t": ["vim::PushFindForward", { "before": true, "multiline": false }],
+      "shift-t": [
+        "vim::PushFindBackward",
+        { "after": true, "multiline": false },
+      ],
+      ";": "vim::RepeatFind",
+      // ",": "vim::RepeatFindReversed",
+      "\\": "vim::RepeatFindReversed",
+
+      "m": "vim::PushMark",
+      "'": ["vim::PushJump", { "line": true }],
+      "`": ["vim::PushJump", { "line": false }],
+
+      "ctrl-h": "vim::Left",
+      "ctrl-f": "vim::PageDown", // Scrolls down by one page.
+      "ctrl-b": "vim::PageUp", // Cursor goes to top of the new page (move cursor to top of view)
+      // "pageup": "vim::PageUp",
+      // "pagedown": "vim::PageDown",
+      "ctrl-y": "vim::LineUp",
+      "ctrl-e": "vim::LineDown",
+      "ctrl-d": "vim::ScrollDown", // Scrolls down by half a page.
+      "ctrl-u": "vim::ScrollUp", // Scrolls up by half a page.
+
+      "%": "vim::Matching",
+
+      "g j": ["vim::Down", { "display_lines": true }],
+      "g k": ["vim::Up", { "display_lines": true }],
+      // "g down": ["vim::Down", { "display_lines": true }],
+      // "g up": ["vim::Up", { "display_lines": true }],
+      "g 0": ["vim::StartOfLine", { "display_lines": true }],
+      "g $": ["vim::EndOfLine", { "display_lines": true }],
+      // "g home": ["vim::StartOfLine", { "display_lines": true }],
+      // "g end": ["vim::EndOfLine", { "display_lines": true }],
+      "g shift-m": ["vim::MiddleOfLine", { "display_lines": true }],
+      "g ^": ["vim::FirstNonWhitespace", { "display_lines": true }],
+      "g v": "vim::RestoreVisualSelection",
+      "g i": "vim::InsertAtPrevious",
+      "g ,": "vim::ChangeListNewer", // editor::GoToNextChange
+      "g ;": "vim::ChangeListOlder", // editor::GoToPreviousChange
+
+      "shift-h": "vim::WindowTop",
+      "shift-m": "vim::WindowMiddle",
+      "shift-l": "vim::WindowBottom",
+
+      // "q": "vim::ToggleRecord",
+      // "shift-q": "vim::ReplayLastRecording",
+      // "@": "vim::PushReplayRegister",
+
+      // z commands
+      "z a": "editor::ToggleFold",
+      "z shift-a": "editor::ToggleFoldRecursive",
+      "z c": "editor::Fold",
+      "z shift-c": "editor::FoldRecursive",
+      "z o": "editor::UnfoldLines",
+      "z shift-o": "editor::UnfoldRecursive",
+      "z f": "editor::FoldSelectedRanges",
+      "z shift-m": "editor::FoldAll",
+      "z shift-r": "editor::UnfoldAll",
+      "z {": "editor::ToggleFoldAll",
+
+      "z l": "vim::ColumnRight",
+      "z h": "vim::ColumnLeft",
+      "z shift-l": "vim::HalfPageRight",
+      "z shift-h": "vim::HalfPageLeft",
+
+      "z t": "editor::ScrollCursorTop",
+      "z z": "editor::ScrollCursorCenter",
+      "z b": "editor::ScrollCursorBottom",
+      "z enter": ["workspace::SendKeystrokes", "z t ^"], // = zt^
+      "z .": ["workspace::SendKeystrokes", "z z ^"], // = zz^
+      "z -": ["workspace::SendKeystrokes", "z b ^"], // = zb^
+      "z ^": ["workspace::SendKeystrokes", "shift-h k z b ^"], // = Hkzb^
+      "z +": ["workspace::SendKeystrokes", "shift-l j z t ^"], // = Ljzb^
+
+      // Count support
+      "1": ["vim::Number", 1],
+      "2": ["vim::Number", 2],
+      "3": ["vim::Number", 3],
+      "4": ["vim::Number", 4],
+      "5": ["vim::Number", 5],
+      "6": ["vim::Number", 6],
+      "7": ["vim::Number", 7],
+      "8": ["vim::Number", 8],
+      "9": ["vim::Number", 9],
+      ".": "vim::Repeat",
+    },
+  },
+  {
+    "context": "mode == full && VimControl && !menu",
+    "bindings": {
+      "/": "vim::Search",
+      "?": ["vim::Search", { "backwards": true }],
+      "*": "vim::MoveToNext", // shortcut for search word or selected text, move to next 'word' under cursor, and then switch into normal mode (from visual mode).
+      "#": "vim::MoveToPrevious",
+      "n": "vim::MoveToNextMatch", // conitnue last search, move to next match. Works with: Vim search (/, ?, *, #)
+      "shift-n": "vim::MoveToPreviousMatch",
+
+      // In Zed, word boundaries for Vim motions are currently hardcoded and follow Vim's behavior closely.
+      // The * binding searches based on what Zed considers a "word" under the cursor, which is tied to language-specific syntax and isn't directly configurable through settings.
+      // for example ':' or '::' are considered as part of word in json files.
+      "g *": ["vim::MoveToNext", { "partial_word": true }],
+      "g #": ["vim::MoveToPrevious", { "partial_word": true }],
+      "] s": ["editor::SelectNext", { "replace_newest": true }], // move to next occurrence of selected text or word under cursor
+      "[ s": ["editor::SelectPrevious", { "replace_newest": true }],
+      "] S": "editor::SelectNext", // vim::SelectNext
+      "[ S": "editor::SelectPrevious", // vim::SelectPrevious
+
+      // Move the active Vim selection to the next match within the current Vim selection set
+      // Think of it as: “Advance the Vim search-selection cursor.”
+      // Used for /, *, gn, visual search
+      "g n": "vim::SelectNextMatch", // Select the next occurrence of text in search_box
+      "g shift-n": "vim::SelectPreviousMatch",
+      // tree-sitter related commands
+      "g {": "vim::SelectLargerSyntaxNode",
+      "g }": "vim::SelectSmallerSyntaxNode",
+
+      // Add or advance the editor multi-cursor to the next structural selection target.
+      // Think of it as: “Advance the next structural multi-cursor.”
+      // Used for structural multi-cursor
+      "g l": "vim::SelectNext", // add next occurrence of word under cursor or selected text to current selection, enable multi_cursor mode
+      "g shift-l": "vim::SelectPrevious", // ? gs/gS
+      "g a": "editor::SelectAllMatches",
+    },
+  },
+  {
+    // numbers have been pressed in vim mode
+    "context": "VimControl && VimCount",
+    "bindings": {
+      "0": ["vim::Number", 0],
+      ":": "vim::CountCommand",
+      "%": "vim::GoToPercentage",
+    },
+  },
+  {
+    // "context": "VimControl && multibuffer",
+    "context": "VimControl && multibuffer",
+    "bindings": {
+      // navigating to the source file from the excerpts in multibuffer editor
+      "g space": "editor::OpenExcerpts", // zed specific
+
+      // TODO: ]] and [[ vs. tab and shift-tab
+      "tab": "editor::MoveToStartOfNextExcerpt",
+      "shift-tab": "editor::MoveToStartOfExcerpt",
+
+      "] ]": "editor::MoveToStartOfNextExcerpt",
+      "[ [": "editor::MoveToStartOfExcerpt",
+      "] [": "editor::MoveToEndOfExcerpt",
+      "[ ]": "editor::MoveToEndOfPreviousExcerpt",
+    },
+  },
+  {
+    "context": "vim_mode == normal || vim_mode == visual || vim_mode == operator",
+    "bindings": {
+      // "context": "vim_mode == normal || vim_mode == visual || vim_mode == operator",
+      // ], [ Move to the ***
+      "] ]": "vim::NextSectionStart",
+      "] [": "vim::NextSectionEnd",
+      "[ [": "vim::PreviousSectionStart",
+      "[ ]": "vim::PreviousSectionEnd",
+      "] m": "vim::NextMethodStart",
+      "] shift-m": "vim::NextMethodEnd",
+      "[ m": "vim::PreviousMethodStart",
+      "[ shift-m": "vim::PreviousMethodEnd",
+      "[ *": "vim::PreviousComment",
+      "[ /": "vim::PreviousComment",
+      "] *": "vim::NextComment",
+      "] /": "vim::NextComment",
+      "[ -": "vim::PreviousLesserIndent",
+      "[ +": "vim::PreviousGreaterIndent",
+      "] -": "vim::NextLesserIndent",
+      "] +": "vim::NextGreaterIndent",
+      "] =": "vim::NextSameIndent",
+      "[ =": "vim::PreviousSameIndent",
+
+      "] }": ["vim::UnmatchedForward", { "char": "}" }],
+      "[ {": ["vim::UnmatchedBackward", { "char": "{" }],
+      "] )": ["vim::UnmatchedForward", { "char": ")" }],
+      "[ (": ["vim::UnmatchedBackward", { "char": "(" }],
+    },
+  },
+  {
+    "context": "vim_mode == normal",
+    "bindings": {
+      "i": "vim::InsertBefore",
+      "insert": "vim::InsertBefore",
+      "shift-i": "vim::InsertFirstNonWhitespace",
+      "a": "vim::InsertAfter",
+      "shift-a": "vim::InsertEndOfLine",
+      "o": "vim::InsertLineBelow",
+      "shift-o": "vim::InsertLineAbove",
+      "c": "vim::PushChange",
+      "shift-c": "vim::ChangeToEndOfLine",
+      "r": "vim::PushReplace",
+      "s": "vim::Substitute",
+      "shift-s": "vim::SubstituteLine",
+
+      "delete": "vim::DeleteRight",
+      "x": "vim::DeleteRight",
+      "shift-x": "vim::DeleteLeft",
+      "d": "vim::PushDelete",
+      "shift-d": "vim::DeleteToEndOfLine",
+      "shift-j": "vim::JoinLines",
+      "g shift-j": "vim::JoinLinesNoWhitespace",
+      "y": "vim::PushYank",
+      "shift-y": "vim::YankLine",
+      "p": "vim::Paste",
+      "shift-p": ["vim::Paste", { "before": true }],
+
+      "ctrl-a": "vim::Increment",
+      "ctrl-x": "vim::Decrement",
+      "u": "vim::Undo",
+      "shift-u": "vim::UndoLastLine",
+      "ctrl-r": "vim::Redo",
+
+      "\"": "vim::PushRegister",
+      ">": "vim::PushIndent",
+      "<": "vim::PushOutdent",
+      "=": "vim::PushAutoIndent",
+      "!": "vim::PushShellCommand",
+      "g u": "vim::PushLowercase",
+      "g shift-u": "vim::PushUppercase",
+      "~": "vim::ChangeCase",
+      "g ~": "vim::PushOppositeCase",
+      "g ?": "vim::PushRot13",
+      // "g ?": "vim::PushRot47",
+
+      // "g w": "vim::PushRewrap",
+      // "g q": "vim::PushRewrap",
+      "g c": "vim::PushToggleComments",
+      ", space": "vim::InsertEmptyLineBelow",
+      ", shift-space": "vim::InsertEmptyLineAbove",
+
+      // global operations
+      ":": "command_palette::Toggle",
+      ", f f": "file_finder::Toggle",
+      ", f r": ["projects::OpenRecent", { "create_new_window": false }],
+      ", f R": [
+        "projects::OpenRemote",
+        { "from_existing_connection": false, "create_new_window": false },
+      ],
+      ", f s": "outline::Toggle", // buffer_symbols
+      ", f shift-s": "project_symbols::Toggle", // project_symbols
+      ", f b": "tab_switcher::Toggle", // default: { "select_last": true },
+      ", f shift-b": "tab_switcher::ToggleAll",
+
+      // merge all windows into window-tabs, then gt/gT
+      "g t": "window::ShowNextWindowTab",
+      "g T": "window::ShowPreviousWindowTab",
+    },
+  },
+  {
+    "context": "!ContextEditor > Editor && mode == full && vim_mode == normal",
+    "bindings": {
+      "ctrl-w +": "vim::MaximizePane", // Maximizes the current pane Vertically.
+      "ctrl-w =": "vim::ResetPaneSizes",
+      "ctrl-w ctrl-=": "vim::ResetPaneSizes",
+      // resize continually
+      "alt-right": "vim::ResizePaneRight",
+      "alt-left": "vim::ResizePaneLeft",
+      "alt-up": "vim::ResizePaneUp",
+      "alt-down": "vim::ResizePaneDown",
+
+      "ctrl-g": "vim::ShowLocation",
+      "[ r": "vim::GoToPreviousReference",
+      "] r": "vim::GoToNextReference",
+      "] e": [
+        "editor::GoToDiagnostic",
+        { "severity": { "min": "warning", "max": "error" } },
+      ],
+      "[ e": [
+        "editor::GoToPreviousDiagnostic",
+        { "severity": { "min": "error", "max": "error" } },
+      ],
+      // hint, info, warning and error. default: { "severity": { "min": "hint", "max": "error" } },
+      "] x": "editor::GoToDiagnostic",
+      "[ x": "editor::GoToPreviousDiagnostic",
+      // "] c": "editor::GoToHunk", // Jump forwards to the next start of a change/diff.
+      // "[ c": "editor::GoToPreviousHunk",
+      "] h": "editor::GoToHunk", // Goes to the next diff hunk.
+      "[ h": "editor::GoToPreviousHunk",
+      "] b": "pane::ActivateNextItem",
+      "[ b": "pane::ActivatePreviousItem",
+      "] shift-b": "pane::ActivateLastItem",
+      "[ shift-b": ["pane::ActivateItem", 0],
+
+      ", x": "diagnostics::DeployCurrentFile",
+      ", w": "workspace::Save", // Saves the current file with the specified options.
+      ", c": ["pane::CloseActiveItem", { "close_pinned": false }],
+      // save all and close active pane
+      "shift-z shift-z": [
+        "pane::CloseActiveItem",
+        { "save_intent": "save_all" },
+      ],
+
+      // git file
+      ", g b": "git::Blame", // Shows git blame information for the current file.
+      ", g c": "editor::OpenGitBlameCommit", // Opens the git commit for the blame at cursor, TODO: how to use it?
+      ", g s": "git::StageFile",
+      ", g u": "git::UnstageFile",
+      ", g x": "git::RestoreFile", // Restores a file to its last committed state, discarding local changes.
+      ", g h": "git::FileHistory",
+
+      // git hunk
+      ", h space": "git::ToggleStaged",
+      ", h s": "git::StageAndNext",
+      ", h u": "git::UnstageAndNext",
+      ", h x": "git::Restore", // Restores the selected hunks to their original state (last commit, discarding hunk change both in worktree and index).
+
+      ", h h": "editor::ToggleSelectedDiffHunks", // Toggles diff display for selected hunks.
+      ", h y": "editor::ApplyDiffHunk",
+      ", h shift-y": "editor::ApplyAllDiffHunks",
+      ", h e": "editor::ExpandAllDiffHunks",
+
+      // options
+      ", o b": "editor::ToggleGitBlameInline",
+      ", o shift-b": "editor::ToggleTabBar",
+      ", o h": "editor::ToggleInlayHints",
+      ", o i": "editor::ToggleIndentGuides",
+      ", o m": "editor::ToggleMinimap",
+      ", o shift-m": "editor::ToggleSelectionMenu", // TODO: cann't find in command_palette
+      ", o n": "editor::ToggleLineNumbers",
+      ", o i": "editor::ToggleEditPrediction",
+      ", o r": "editor::ToggleRelativeLineNumbers",
+      ", o s": "editor::ToggleAutoSignatureHelp",
+      // ToggleInlineValues
+      // Debugging contexts:
+      //   - Showing variable values during breakpoints
+      //   - Displaying expression results while stepping through code
+      //   - Showing runtime state information
+      // Non-debugging contexts:
+      //   - Type information: Displaying inferred types next to variables (common in TypeScript, Rust, etc.)
+      //   - Linter/analyzer hints: Showing code analysis results inline
+      //   - Parameter hints: Displaying function parameter names as you write code
+      //   - Computed values: Some editors show evaluated results for constant expressions
+      //   - Documentation snippets: Brief inline documentation for functions or variables
+      ", o v": "editor::ToggleInlineValues", // TODO: cann't find in command_palette
+      ", o w": "editor::ToggleSoftWrap",
+      ", o x": "editor::ToggleInlineDiagnostics",
+      ", o shift-x": "editor::ToggleDiagnostics",
+
+      // from VimControl
+      "q": "vim::ToggleRecord",
+      "shift-q": "vim::ReplayLastRecording",
+      "@": "vim::PushReplayRegister",
+
+      "shift-k": "editor::Hover",
+      "g x": "editor::OpenUrl",
+      "g f": "editor::OpenSelectedFilename",
+      "g d": "editor::GoToDefinition",
+      "ctrl-]": "editor::GoToDefinition",
+      "g shift-d": "editor::GoToDeclaration",
+      "g r n": "editor::Rename",
+      "g r o": "outline::Toggle", // buffer symbols
+      "g r r": "editor::FindAllReferences",
+      "g r i": "editor::GoToImplementation",
+      "g r t": "editor::GoToTypeDefinition",
+      "g r a": "editor::ToggleCodeActions",
+      "g r shift-i": "editor::OrganizeImports",
+      "g q": "editor::Format",
+    },
+  },
+  {
+    "context": "Editor && mode == full && vim_mode == normal && jupyter",
+    "bindings": {
+      "g enter": "repl::Run", // Runs the current cell and advances to the next one.
+      "g R": "repl::RunInPlace", // Runs the current cell without advancing.
+      "g x": "repl::ClearOutputs",
+      "ctrl-c": "repl::Interrupt",
+      "ctrl-f5": "repl::Restart", // Shuts down the current kernel.
+      "ctrl-shift-f5": "repl::Shutdown", // Shuts down the current kernel.
+    },
+  },
+  {
+    "context": "vim_mode == visual",
+    "bindings": {
+      "ctrl-c": "vim::SwitchToNormalMode",
+      "ctrl-[": "vim::SwitchToNormalMode",
+      "escape": "vim::SwitchToNormalMode",
+      ":": "vim::VisualCommand",
+
+      "o": "vim::OtherEndRowAware",
+      "shift-o": "vim::OtherEnd",
+      "c": "vim::Substitute",
+      "s": "vim::Substitute",
+      "r": "vim::PushReplace",
+      "shift-r": "vim::SubstituteLine",
+      "shift-s": "vim::SubstituteLine",
+      "d": "vim::VisualDelete",
+      "x": "vim::VisualDelete",
+      "delete": "vim::VisualDelete",
+      "shift-d": "vim::VisualDeleteLine",
+      "shift-x": "vim::VisualDeleteLine",
+      "y": "vim::VisualYank",
+      "shift-y": "vim::VisualYankLine",
+      "p": "vim::Paste",
+      "shift-p": ["vim::Paste", { "preserve_clipboard": true }],
+      "u": "vim::ConvertToLowerCase",
+      "shift-u": "vim::ConvertToUpperCase",
+      "~": "vim::ChangeCase",
+      "*": ["vim::MoveToNext", { "partial_word": true }],
+      "#": ["vim::MoveToPrevious", { "partial_word": true }],
+      "ctrl-a": "vim::Increment",
+      "ctrl-x": "vim::Decrement",
+      "g ctrl-a": ["vim::Increment", { "step": true }],
+      "g ctrl-x": ["vim::Decrement", { "step": true }],
+      "shift-i": "vim::InsertBefore",
+      "shift-a": "vim::InsertAfter",
+      "g shift-i": "vim::VisualInsertFirstNonWhiteSpace",
+      "g shift-a": "vim::VisualInsertEndOfLine",
+      // Zed's Vim emulation mode (vim::JoinLines) apparently doesn't implement this formatoptions behavior yet, or doesn't respect the j flag.
+      "shift-j": "vim::JoinLines",
+      "g shift-j": "vim::JoinLinesNoWhitespace",
+
+      "\"": "vim::PushRegister",
+      ">": "vim::Indent",
+      "<": "vim::Outdent",
+      "=": "vim::AutoIndent",
+      "!": "vim::ShellCommand",
+
+      "i": ["vim::PushObject", { "around": false }],
+      "a": ["vim::PushObject", { "around": true }],
+
+      "g shift-r": ["vim::Paste", { "preserve_clipboard": true }],
+      "g c": "vim::ToggleComments",
+      // BUG: editor::FormatSelections
+      // "g q": "editor::FormatSelections",
+      "g q": "vim::Rewrap",
+      "g w": "vim::Rewrap",
+      // "g ?": "vim::ConvertToRot13",
+      "g ?": "vim::ConvertToRot47",
+    },
+  },
+  {
+    "context": "vim_mode == insert",
+    "bindings": {
+      "ctrl-c": "vim::NormalBefore", // vim's intentional design choice
+      "ctrl-[": "vim::NormalBefore",
+      "escape": "vim::NormalBefore",
+      "insert": "vim::ToggleReplace",
+
+      "ctrl-x": null,
+      "ctrl-x ctrl-z": "editor::Cancel",
+      "ctrl-x ctrl-y": "vim::LineUp",
+      "ctrl-x ctrl-e": "vim::LineDown",
+      "ctrl-x ctrl-o": "editor::ShowCompletions",
+      "ctrl-x ctrl-a": "assistant::InlineAssist", // zed specific
+      "ctrl-x ctrl-i": "editor::ShowEditPrediction", // zed specific
+      // "ctrl-x ctrl-l": "editor::ToggleCodeActions", // zed specific
+
+      "ctrl-h": "editor::Backspace",
+      "ctrl-w": [
+        "editor::DeleteToPreviousWordStart",
+        { "ignore_newlines": false, "ignore_brackets": false },
+      ],
+      "ctrl-shift-w": [
+        "editor::DeleteToNextWordEnd",
+        { "ignore_newlines": false, "ignore_brackets": false },
+      ],
+      "ctrl-u": "editor::DeleteToBeginningOfLine",
+      "ctrl-shift-u": "editor::DeleteToEndOfLine",
+
+      "ctrl-t": "vim::Indent",
+      "ctrl-d": "vim::Outdent",
+      "ctrl-y": "vim::InsertFromAbove",
+      "ctrl-e": "vim::InsertFromBelow",
+      "ctrl-k": ["vim::PushDigraph", {}],
+      "ctrl-v": ["vim::PushLiteral", {}],
+      // note: this is *very* similar to ctrl-v in vim, but ctrl-shift-v on linux is the typical shortcut for paste when ctrl-v is already in use.
+      "ctrl-shift-v": "editor::Paste",
+      "ctrl-q": ["vim::PushLiteral", {}],
+      "ctrl-shift-q": ["vim::PushLiteral", {}],
+      "ctrl-r": "vim::PushRegister",
+      "ctrl-o": "vim::TemporaryNormal",
+      "ctrl-s": "editor::ShowSignatureHelp",
+      "ctrl-n": "editor::ShowCompletions",
+      "ctrl-p": "editor::ShowCompletions",
+    },
+  },
+  {
+    // "context": "vim_mode == insert && !(showing_code_actions || showing_completions)  && !menu",
+    "context": "vim_mode == insert && !showing_completions && !menu",
+    "bindings": {
+      "ctrl-p": "editor::ShowWordCompletions",
+      "ctrl-n": "editor::ShowWordCompletions",
+    },
+  },
+  {
+    "context": "(vim_mode == insert || vim_mode == normal) && showing_signature_help && !showing_completions",
+    "bindings": {
+      "ctrl-p": "editor::SignatureHelpPrevious",
+      "ctrl-n": "editor::SignatureHelpNext",
+    },
+  },
+  {
+    "context": "vim_mode == replace",
+    "bindings": {
+      "escape": "vim::NormalBefore",
+      "ctrl-c": "vim::NormalBefore",
+      "ctrl-[": "vim::NormalBefore",
+      "insert": "vim::InsertBefore",
+
+      "enter": "vim::Enter",
+      "tab": "vim::Tab",
+      "backspace": "vim::UndoReplace",
+
+      "ctrl-k": ["vim::PushDigraph", {}],
+      "ctrl-v": ["vim::PushLiteral", {}],
+      // note: this is *very* similar to ctrl-v in vim, but ctrl-shift-v on linux is the typical shortcut for paste when ctrl-v is already in use.
+      "ctrl-shift-v": "editor::Paste",
+      "ctrl-q": ["vim::PushLiteral", {}],
+      "ctrl-shift-q": ["vim::PushLiteral", {}],
+    },
+  },
+  {
+    "context": "vim_mode == waiting",
+    "bindings": {
+      "enter": "vim::Enter",
+      "tab": "vim::Tab",
+
+      "ctrl-c": "vim::ClearOperators",
+      "ctrl-[": "vim::ClearOperators",
+      "escape": "vim::ClearOperators",
+
+      "ctrl-k": ["vim::PushDigraph", {}],
+      "ctrl-v": ["vim::PushLiteral", {}],
+      "ctrl-q": ["vim::PushLiteral", {}],
+    },
+  },
+  {
+    "context": "vim_mode == waiting && (vim_operator == ys || vim_operator == cs)",
+    "bindings": {
+      "escape": "vim::SwitchToNormalMode",
+      "ctrl-[": "vim::SwitchToNormalMode",
+    },
+  },
+  {
+    "context": "vim_mode == operator",
+    "bindings": {
+      "escape": "vim::ClearOperators",
+      "ctrl-c": "vim::ClearOperators",
+      "ctrl-[": "vim::ClearOperators",
+      "g c": "vim::Comment", // Selects a comment block: dgc - delete a selected comment block
+    },
+  },
+  {
+    "context": "vim_operator == a || vim_operator == i || vim_operator == cs",
+    "bindings": {
+      "'": "vim::Quotes",
+      "`": "vim::BackQuotes",
+      "\"": "vim::DoubleQuotes",
+      // "q": "vim::AnyQuotes",
+      "q": "vim::MiniQuotes",
+      "|": "vim::VerticalBars",
+      "(": ["vim::Parentheses", { "opening": true }],
+      ")": "vim::Parentheses",
+      // "b": "vim::Parentheses",
+      // "b": "vim::AnyBrackets",
+      "b": "vim::MiniBrackets",
+      "[": ["vim::SquareBrackets", { "opening": true }],
+      "]": "vim::SquareBrackets",
+      // "r": "vim::SquareBrackets",
+      "{": ["vim::CurlyBrackets", { "opening": true }],
+      "}": "vim::CurlyBrackets",
+      "shift-b": "vim::CurlyBrackets",
+      "<": ["vim::AngleBrackets", { "opening": true }],
+      ">": "vim::AngleBrackets",
+    },
+  },
+  {
+    "context": "vim_operator == a || vim_operator == i ",
+    "bindings": {
+      "w": "vim::Word",
+      "shift-w": ["vim::Word", { "ignore_punctuation": true }],
+
+      "t": "vim::Tag",
+      "s": "vim::Sentence",
+      "p": "vim::Paragraph",
+      "i": "vim::IndentObj",
+      "shift-i": ["vim::IndentObj", { "include_below": true }],
+      "f": "vim::Method",
+      "c": "vim::Class",
+      "a": "vim::Argument",
+      "e": "vim::EntireFile",
+      "/": "vim::Comment",
+    },
+  },
+  {
+    "context": "vim_operator == c",
+    "bindings": {
+      "c": "vim::CurrentLine",
+      "s": ["vim::PushChangeSurrounds", {}],
+
+      // Swap or exchange two text regions, zed specific. A text region is simply any contiguous section of text:
+      //   - A single word
+      //   - A line or multiple lines
+      //   - Text inside parentheses, brackets, or quotes
+      //   - A paragraph
+      //   - Any block of characters you select ()
+      //  let foo = bar + baz,  -- Mark "foo" with cxw/cxiw, move to "baz", mark with cxw/cxiw
+      "x": "vim::Exchange", // zed specific
+      "n": "editor::Rename", // zed specific
+    },
+  },
+  {
+    "context": "vim_operator == d",
+    "bindings": {
+      "d": "vim::CurrentLine",
+      "s": "vim::PushDeleteSurrounds",
+      "v": "vim::PushForcedMotion", // "dv{motion}"
+
+      // act as diff-mode: do, dp
+      "o": "git::UnstageAndNext", // "d o", diffget again index
+      "shift-o": "git::UnstageFile",
+      "p": "git::StageAndNext", // "d p", diffput again index
+      "shift-p": "git::StageFile",
+    },
+  },
+  {
+    "context": "vim_operator == gu",
+    "bindings": {
+      "u": "vim::CurrentLine",
+      "g u": "vim::CurrentLine",
+    },
+  },
+  {
+    "context": "vim_operator == gU",
+    "bindings": {
+      "shift-u": "vim::CurrentLine",
+      "g shift-u": "vim::CurrentLine",
+    },
+  },
+  {
+    "context": "vim_operator == g~",
+    "bindings": {
+      "~": "vim::CurrentLine",
+      "g ~": "vim::CurrentLine",
+    },
+  },
+  {
+    "context": "vim_operator == g?",
+    "bindings": {
+      "?": "vim::CurrentLine",
+      "g ?": "vim::CurrentLine",
+    },
+  },
+  {
+    "context": "vim_operator == gq",
+    "bindings": {
+      "q": "vim::CurrentLine",
+      "g q": "vim::CurrentLine",
+    },
+  },
+  {
+    // text formatting with no cursor movement
+    "context": "vim_operator == gw",
+    "bindings": {
+      "w": "vim::CurrentLine",
+      "g w": "vim::CurrentLine",
+    },
+  },
+  {
+    "context": "vim_operator == y",
+    "bindings": {
+      "y": "vim::CurrentLine", // copy current line
+      "v": "vim::PushForcedMotion", // yv{motion} copy v{motion}
+      "s": "vim::PushAddSurrounds", // add surrouds, ys{motion}+'surround': ysw", ysif"
+    },
+  },
+  {
+    "context": "vim_operator == ys",
+    "bindings": {
+      "s": "vim::CurrentLine",
+      "y s": "vim::CurrentLine",
+    },
+  },
+  {
+    "context": "vim_operator == >",
+    "bindings": {
+      ">": "vim::CurrentLine",
+    },
+  },
+  {
+    "context": "vim_operator == <",
+    "bindings": {
+      "<": "vim::CurrentLine",
+    },
+  },
+  {
+    "context": "vim_operator == eq",
+    "bindings": {
+      "=": "vim::CurrentLine",
+    },
+  },
+  {
+    "context": "vim_operator == sh",
+    "bindings": {
+      "!": "vim::CurrentLine",
+    },
+  },
+  {
+    "context": "vim_operator == gc",
+    "bindings": {
+      "c": "vim::CurrentLine",
+    },
+  },
+  {
+    "context": "vim_operator == gR",
+    "bindings": {
+      "r": "vim::CurrentLine",
+      "shift-r": "vim::CurrentLine",
+    },
+  },
+  {
+    "context": "vim_operator == cx",
+    "bindings": {
+      "x": "vim::CurrentLine",
+      "c": "vim::ClearExchange",
+    },
+  },
+  {
+    "context": "vim_mode == literal",
+    "bindings": {
+      "ctrl-@": ["vim::Literal", ["ctrl-@", "\u0000"]],
+      "ctrl-a": ["vim::Literal", ["ctrl-a", "\u0001"]],
+      "ctrl-b": ["vim::Literal", ["ctrl-b", "\u0002"]],
+      "ctrl-c": ["vim::Literal", ["ctrl-c", "\u0003"]],
+      "ctrl-d": ["vim::Literal", ["ctrl-d", "\u0004"]],
+      "ctrl-e": ["vim::Literal", ["ctrl-e", "\u0005"]],
+      "ctrl-f": ["vim::Literal", ["ctrl-f", "\u0006"]],
+      "ctrl-g": ["vim::Literal", ["ctrl-g", "\u0007"]],
+      "ctrl-h": ["vim::Literal", ["ctrl-h", "\u0008"]],
+      "ctrl-i": ["vim::Literal", ["ctrl-i", "\u0009"]],
+      "ctrl-j": ["vim::Literal", ["ctrl-j", "\u000A"]],
+      "ctrl-k": ["vim::Literal", ["ctrl-k", "\u000B"]],
+      "ctrl-l": ["vim::Literal", ["ctrl-l", "\u000C"]],
+      "ctrl-m": ["vim::Literal", ["ctrl-m", "\u000D"]],
+      "ctrl-n": ["vim::Literal", ["ctrl-n", "\u000E"]],
+      "ctrl-o": ["vim::Literal", ["ctrl-o", "\u000F"]],
+      "ctrl-p": ["vim::Literal", ["ctrl-p", "\u0010"]],
+      "ctrl-q": ["vim::Literal", ["ctrl-q", "\u0011"]],
+      "ctrl-r": ["vim::Literal", ["ctrl-r", "\u0012"]],
+      "ctrl-s": ["vim::Literal", ["ctrl-s", "\u0013"]],
+      "ctrl-t": ["vim::Literal", ["ctrl-t", "\u0014"]],
+      "ctrl-u": ["vim::Literal", ["ctrl-u", "\u0015"]],
+      "ctrl-v": ["vim::Literal", ["ctrl-v", "\u0016"]],
+      "ctrl-w": ["vim::Literal", ["ctrl-w", "\u0017"]],
+      "ctrl-x": ["vim::Literal", ["ctrl-x", "\u0018"]],
+      "ctrl-y": ["vim::Literal", ["ctrl-y", "\u0019"]],
+      "ctrl-z": ["vim::Literal", ["ctrl-z", "\u001A"]],
+      "ctrl-[": ["vim::Literal", ["ctrl-[", "\u001B"]],
+      "ctrl-\\": ["vim::Literal", ["ctrl-\\", "\u001C"]],
+      "ctrl-]": ["vim::Literal", ["ctrl-]", "\u001D"]],
+      "ctrl-^": ["vim::Literal", ["ctrl-^", "\u001E"]],
+      "ctrl-_": ["vim::Literal", ["ctrl-_", "\u001F"]],
+      "escape": ["vim::Literal", ["escape", "\u001B"]],
+      "enter": ["vim::Literal", ["enter", "\u000D"]],
+      "tab": ["vim::Literal", ["tab", "\u0009"]],
+      // zed extensions:
+      "backspace": ["vim::Literal", ["backspace", "\u0008"]],
+      "delete": ["vim::Literal", ["delete", "\u007F"]],
+    },
+  },
+  {
+    "context": "(Workspace && debugger_stopped) > (Editor && mode== full && vim_mode == normal)",
+    "use_key_equivalents": true,
+    "bindings": {
+      ", b": "editor::ToggleBreakpoint",
+      ", r": "debugger::Continue", // go on. ", c" for pane::CloseActiveItem
+      ", R": "debugger::RunToCursor",
+      // ", p": "debugger::EvaluateSelectedText",
+      ", s": "debugger::StepInto",
+      ", n": "debugger::StepOver",
+      ", shift-s": "debugger::StepOut",
+      ", q": "debugger::Stop",
+    },
+  },
+  {
+    // keybinds like ctrl-[a-z...@,^... ]s has been defined and interpreted by shell inside Terminal, ref:vim_mode == literal
+    "context": "Terminal",
+    "use_key_equivalents": true,
+    "bindings": {
+      "super-n": "workspace::NewTerminal",
+      "super-shift-i": "assistant::InlineAssist", // Deploys the assistant interface
+      // "ctrl-cmd-space": "terminal::ShowCharacterPalette",  // fn-shift-e
+      "ctrl-r": "terminal::RerunTask",
+
+      // "super-c": "terminal::Copy",
+      // "super-v": "terminal::Paste",
+      // "ctrl-l": "terminal::Clear",
+      "super-f": "buffer_search::Deploy",
+
+      // There are conflicting bindings for these keys in the global context.
+      // these bindings override them, remove at your own risk:
+      // "escape": ["terminal::SendKeystroke", "escape"],
+      // "enter": ["terminal::SendKeystroke", "enter"],
+      "ctrl-w": ["terminal::SendKeystroke", "ctrl-w"], // for "ctrl-w *" to operate on window
+
+      "super-up": "terminal::ScrollLineUp",
+      "super-down": "terminal::ScrollLineDown",
+      "super-ctrl-up": "terminal::ScrollHalfPageUp",
+      "super-ctrl-down": "terminal::ScrollHalfPageDown",
+      "super-pageup": "terminal::ScrollPageUp", // super-fn-up
+      "super-pagedown": "terminal::ScrollPageDown", // super-fn-down
+      "super-home": "terminal::ScrollToTop", // super-fn-left
+      "super-end": "terminal::ScrollToBottom", // super-fn-right
+
+      // terminal::SendText, sends the specified text directly to the terminal.
+      // Import: terminal ignore ':', ',', 'q' and 'g' command by sending literal letters directly to internal program,
+      // ":": ["terminal::SendText", ":"],
+    },
+  },
+  // UIs: ------------------------------------------------------------------------------------
+  {
+    "context": "!Editor && !Terminal",
+    "use_key_equivalents": true,
+    "bindings": {
+      ":": "command_palette::Toggle",
+      ", f f": "file_finder::Toggle",
+      ", f r": ["projects::OpenRecent", { "create_new_window": false }],
+      ", f R": [
+        "projects::OpenRemote",
+        { "from_existing_connection": false, "create_new_window": false },
+      ],
+      ", f s": "outline::Toggle", // buffer_symbols
+      ", f S": "project_symbols::Toggle", // project_symbols
+      ", f b": "tab_switcher::Toggle", // default: { "select_last": true },
+      ", f shift-b": "tab_switcher::ToggleAll",
+
+      // merge all windows into window-tabs, then gt/gT
+      "g t": "window::ShowNextWindowTab",
+      "g T": "window::ShowPreviousWindowTab",
+
+      ", c": ["pane::CloseActiveItem", { "close_pinned": false }], // for KeyContextView and other items on pane.
+    },
+  },
+  {
+    // find and search
+    "context": "BufferSearchBar",
+    "use_key_equivalents": true,
+    "bindings": {
+      // "escape": "buffer_search::Dismiss",
+      "tab": "buffer_search::FocusEditor",
+
+      "enter": "vim::SearchSubmit",
+      // "enter": "search::SelectNextMatch",
+      "alt-enter": "search::SelectNextMatch", // select next match and focus stay in BufferSearchBar
+      "alt-shift-enter": "search::SelectPreviousMatch",
+      "ctrl-enter": "search::SelectAllMatches",
+    },
+  },
+  {
+    "context": "BufferSearchBar && in_replace > Editor",
+    "use_key_equivalents": true,
+    "bindings": {
+      "enter": "search::ReplaceNext",
+      "ctrl-enter": "search::ReplaceAll",
+    },
+  },
+  {
+    "context": "BufferSearchBar && !in_replace > Editor",
+    "use_key_equivalents": true,
+    "bindings": {
+      "up": "search::PreviousHistoryQuery",
+      "down": "search::NextHistoryQuery",
+    },
+  },
+  {
+    "context": "ProjectSearchBar",
+    "use_key_equivalents": true,
+    "bindings": {
+      // "escape": "project_search::ToggleFocus",
+      "ctrl-alt-enter": "project_search::SearchInNew",
+      "ctrl-alt-r": "project_search::ToggleAllSearchResults",
+
+      "alt-c": "search::ToggleCaseSensitive",
+      "alt-w": "search::ToggleWholeWord",
+      "alt-x": "search::ToggleRegex",
+      "alt-h": "search::ToggleReplace",
+      "alt-f": "project_search::ToggleFilters",
+    },
+  },
+  {
+    "context": "ProjectSearchBar > Editor",
+    "use_key_equivalents": true,
+    "bindings": {
+      "up": "search::PreviousHistoryQuery",
+      "down": "search::NextHistoryQuery",
+      "ctrl-p": "search::PreviousHistoryQuery",
+      "ctrl-n": "search::NextHistoryQuery",
+    },
+  },
+  {
+    "context": "ProjectSearchBar && in_replace > Editor",
+    "use_key_equivalents": true,
+    "bindings": {
+      "enter": "search::ReplaceNext",
+      "ctrl-enter": "search::ReplaceAll",
+    },
+  },
+  {
+    "context": "Diagnostics",
+    "use_key_equivalents": true,
+    "bindings": {
+      "super-r": "diagnostics::ToggleDiagnosticsRefresh",
+      "alt-w": "diagnostics::ToggleWarnings",
+    },
+  },
+  {
+    "context": "TabSwitcher",
+    "use_key_equivalents": true,
+    "bindings": {
+      "ctrl-backspace": "tab_switcher::CloseSelectedItem",
+    },
+  },
+  {
+    "context": "FileFinder ",
+    "use_key_equivalents": true,
+    "bindings": {
+      "ctrl-j": "pane::SplitDown",
+      "ctrl-k": "pane::SplitUp",
+      "ctrl-h": "pane::SplitLeft",
+      "ctrl-l": "pane::SplitRight",
+
+      "alt-k": "file_finder::ToggleSplitMenu",
+      "alt-i": "file_finder::ToggleFilterMenu",
+    },
+  },
+  {
+    // Run Task
+    "context": "RunModal",
+    "use_key_equivalents": true,
+    "bindings": {
+      "alt-tab": "pane::ActivateNextItem",
+      "alt-shift-tab": "pane::ActivatePreviousItem",
+    },
+  },
+  {
+    // "context": "Dock > not_editing",
+    "context": "Dock",
+    "use_key_equivalents": true,
+    "bindings": {
+      // For 0px parameter, uses UI font size value.
+      "alt-left": ["workspace::DecreaseActiveDockSize", { "px": 0 }],
+      "alt-right": ["workspace::IncreaseActiveDockSize", { "px": 0 }],
+      "alt-down": ["workspace::DecreaseActiveDockSize", { "px": 0 }], // for Terminal Dock
+      "alt-up": ["workspace::IncreaseActiveDockSize", { "px": 0 }],
+      "alt-0": "workspace::ResetActiveDockSize",
+      "alt-shift-left": ["workspace::DecreaseOpenDocksSize", { "px": 0 }], // shift--
+      "alt-shift-right": ["workspace::IncreaseOpenDocksSize", { "px": 0 }], // shift-=
+      "alt-)": "workspace::ResetOpenDocksSize", // shift-0
+
+      "ctrl-q": "workspace::CloseActiveDock",
+    },
+  },
+  {
+    // netrw compatibility
+    "context": "ProjectPanel && not_editing",
+    "bindings": {
+      "enter": "project_panel::Open", // only open file, not enter editor, still stay in project_panel
+      "ctrl-enter": "project_panel::OpenPermanent", // open file and enter editor
+      "escape": "project_panel::ToggleFocus",
+
+      "|": "project_panel::OpenSplitVertical",
+      "_": "project_panel::OpenSplitHorizontal",
+      // "fn-shift-r": "project_panel::RevealInFileManager",
+      // "fn-shift-o": "workspace::OpenWithSystem",
+
+      "backspace": ["project_panel::Trash", { "skip_prompt": false }],
+      "ctrl-backspace": ["project_panel::Trash", { "skip_prompt": true }],
+      "delete": ["project_panel::Delete", { "skip_prompt": false }],
+      "ctrl-delete": ["project_panel::Delete", { "skip_prompt": true }],
+
+      "f": "project_panel::NewSearchInDirectory",
+      "a": "project_panel::NewFile",
+      "shift-a": "project_panel::NewDirectory",
+      "x": "project_panel::Cut",
+      "c": "project_panel::Copy",
+      "d": "project_panel::Delete",
+      "shift-d": "project_panel::Duplicate",
+      "p": "project_panel::Paste",
+      "r": "project_panel::Rename",
+
+      // "super-alt-a": "workspace::AddFolderToProject",
+      // Bug: Removes the selected folder from the project.
+      // "super-alt-x": "project_panel::RemoveFromProject", // x for exclude/remove
+
+      // Select multiple files by clicking on them (Cmd/Ctrl + click)
+      // The two most recently selected files are considered "marked"
+      "ctrl-alt-d": "project_panel::CompareMarkedFiles",
+
+      "h": "project_panel::CollapseSelectedEntry",
+      "l": "project_panel::ExpandSelectedEntry",
+      "left": "project_panel::CollapseSelectedEntry",
+      "right": "project_panel::ExpandSelectedEntry",
+      "shift-left": "project_panel::CollapseAllEntries", // Collapses all entries in the project tree except root node.
+
+      // Toggle hidden files or gitignore files globally
+      "alt-i": "project_panel::ToggleHideGitIgnore",
+      "alt-h": "project_panel::ToggleHideHidden",
+
+      // move to next item
+      "] c": "project_panel::SelectNextGitEntry", // item (file) under the control of git
+      "[ c": "project_panel::SelectPrevGitEntry",
+      "] x": "project_panel::SelectNextDiagnostic",
+      "[ x": "project_panel::SelectPrevDiagnostic",
+      "] d": "project_panel::SelectNextDirectory",
+      "[ d": "project_panel::SelectPrevDirectory",
+      "alt-up": "project_panel::SelectParent",
+
+      "ctrl-u": "project_panel::ScrollUp",
+      "ctrl-d": "project_panel::ScrollDown",
+      "z t": "project_panel::ScrollCursorTop",
+      "z z": "project_panel::ScrollCursorCenter",
+      "z b": "project_panel::ScrollCursorBottom",
+    },
+  },
+  {
+    "context": "OutlinePanel && not_editing",
+    "use_key_equivalents": true,
+    "bindings": {
+      "enter": "outline_panel::OpenSelectedEntry",
+      "space": "outline_panel::OpenSelectedEntry",
+
+      "h": "outline_panel::CollapseSelectedEntry",
+      "l": "outline_panel::ExpandSelectedEntry",
+      "left": "outline_panel::CollapseSelectedEntry",
+      "right": "outline_panel::ExpandSelectedEntry",
+      "shift-left": "outline_panel::CollapseAllEntries", // Collapses all entries in the project tree except root node.
+      "shift-right": "outline_panel::ExpandAllEntries", // Collapses all entries in the project tree except root node.
+      "alt-up": "outline_panel::SelectParent",
+
+      "ctrl-u": "outline_panel::ScrollUp",
+      "ctrl-d": "outline_panel::ScrollDown",
+      "z t": "outline_panel::ScrollCursorTop",
+      "z z": "outline_panel::ScrollCursorCenter",
+      "z b": "outline_panel::ScrollCursorBottom",
+    },
+  },
+  {
+    "context": "GitPanel && ChangesList",
+    "use_key_equivalents": true,
+    "bindings": {
+      "tab": "git_panel::FocusEditor",
+
+      "enter": "menu::SecondaryConfirm",
+      "shift-enter": "menu::Confirm",
+      "s": "git::StageFile",
+      "u": "git::UnstageFile",
+      "space": "git::ToggleStaged",
+      // Restores a file to its last committed state, discarding (eXclude) local(working directory, not staging area) changes.
+      "x": ["git::RestoreFile", { "skip_prompt": false }],
+
+      "shift-s": "git::StageAll",
+      "alt-s": "git::StageRange",
+      "shift-u": "git::UnstageAll",
+    },
+  },
+  // {
+  //   "context": "GitPanel && CommitEditor",
+  //   "use_key_equivalents": true,
+  //   "bindings": {
+  //     "escape": "git::Cancel",
+  //   },
+  // },
+  {
+    "context": "CommitEditor > Editor",
+    "use_key_equivalents": true,
+    "bindings": {
+      "ctrl-enter": "git::Commit",
+      "ctrl-shift-enter": "git::Amend",
+
+      "tab": "git_panel::FocusChanges",
+      "shift-tab": "git_panel::FocusChanges",
+
+      "ctrl-g": "git::GenerateCommitMessage",
+      "super-}": "git::ExpandCommitEditor", // maximize, show commit modal dialog
+    },
+  },
+  {
+    // GitCommit, expanded editor container
+    "context": "GitCommit > Editor",
+    "use_key_equivalents": true,
+    "bindings": {
+      // "escape": "menu::Cancel",
+      // "enter": "editor::Newline",
+      "ctrl-enter": "git::Commit",
+      "ctrl-shift-enter": "git::Amend",
+      "ctrl-g": "git::GenerateCommitMessage",
+    },
+  },
+  {
+    // GitDiff,
+    "context": "GitDiff > Editor",
+    "use_key_equivalents": true,
+    "bindings": {
+      "ctrl-enter": "git::Commit",
+      "ctrl-shift-enter": "git::Amend",
+      "ctrl-shift-s": "git::StageAll",
+      "ctrl-shift-u": "git::UnstageAll",
+    },
+  },
+  {
+    "context": "GitWorktreeSelector || (GitWorktreeSelector > Picker > Editor)",
+    "use_key_equivalents": true,
+    "bindings": {
+      "ctrl-space": "git::WorktreeFromDefault",
+      "ctrl-shift-space": "git::WorktreeFromDefaultOnWindow",
+    },
+  },
+  {
+    "context": "StashList || (StashList > Picker > Editor)",
+    "use_key_equivalents": true,
+    "bindings": {
+      "super-backspace": "stash_picker::DropStashItem",
+      "super-v": "stash_picker::ShowStashItem",
+    },
+  },
+  {
+    "context": "StashDiff > Editor",
+    "use_key_equivalents": true,
+    "bindings": {
+      "ctrl-enter": "git::ApplyCurrentStash",
+      "ctrl-shift-p": "git::PopCurrentStash",
+      "ctrl-shift-x": "git::DropCurrentStash",
+    },
+  },
+  {
+    "context": "DebugPanel",
+    "bindings": {
+      "ctrl-alt-t": "debugger::ToggleThreadPicker",
+      "ctrl-alt-i": "debugger::ToggleSessionPicker",
+      "ctrl-alt-e": "debugger::ToggleExpandItem",
+
+      "ctrl-alt-k b": "debugger::FocusBreakpointList",
+      "ctrl-alt-k c": "debugger::FocusConsole",
+      "ctrl-alt-k f": "debugger::FocusFrames",
+      "ctrl-alt-k s": "debugger::FocusLoadedSources",
+      "ctrl-alt-k m": "debugger::FocusModules",
+      "ctrl-alt-k t": "debugger::FocusTerminal",
+      "ctrl-alt-k v": "debugger::FocusVariables",
+    },
+  },
+  {
+    "context": "BreakpointList",
+    "bindings": {
+      "j": "menu::SelectNext",
+      "k": "menu::SelectPrevious",
+      "space": "debugger::ToggleEnableBreakpoint",
+      "backspace": "debugger::UnsetBreakpoint",
+      "left": "debugger::PreviousBreakpointProperty",
+      "right": "debugger::NextBreakpointProperty",
+    },
+  },
+  {
+    "context": "VariableList",
+    "use_key_equivalents": true,
+    "bindings": {
+      "left": "variable_list::CollapseSelectedEntry",
+      "right": "variable_list::ExpandSelectedEntry",
+      "enter": "variable_list::EditVariable",
+      "super-c": "variable_list::CopyVariableValue",
+      "super-shift-c": "variable_list::CopyVariableName",
+      "delete": "variable_list::RemoveWatch",
+      "backspace": "variable_list::RemoveWatch",
+      "alt-enter": "variable_list::AddWatch",
+    },
+  },
+  {
+    "context": "DebugConsole > Editor",
+    "use_key_equivalents": true,
+    "bindings": {
+      "enter": "menu::Confirm",
+      "alt-enter": "console::WatchExpression",
+    },
+  },
+  {
+    "context": "CollabPanel",
+    "use_key_equivalents": true,
+    "bindings": {
+      "ctrl-alt-up": "collab_panel::MoveChannelUp",
+      "ctrl-alt-down": "collab_panel::MoveChannelDown",
+      "ctrl-enter": "collab_panel::OpenSelectedChannelNotes",
+    },
+  },
+  {
+    "context": "CollabPanel && not_editing",
+    "use_key_equivalents": true,
+    "bindings": {
+      "ctrl-backspace": "collab_panel::Remove",
+    },
+  },
+  {
+    "context": "(CollabPanel && editing) > Editor",
+    "use_key_equivalents": true,
+    "bindings": {
+      "space": "collab_panel::InsertSpace",
+    },
+  },
+  {
+    "context": "ChannelModal",
+    "use_key_equivalents": true,
+    "bindings": {
+      "tab": "channel_modal::ToggleMode",
+    },
+  },
+
+  // AI related
+  {
+    "context": "AgentPanel",
+    "use_key_equivalents": true,
+    "bindings": {
+      "super-n": "agent::NewThread",
+      "super-shift-n": "agent::NewTextThread",
+      "super-ctrl-n": "agent::NewExternalAgentThread",
+      // Text threads (editor-based, the only way to interact with AI in Zed before 2025.5) in the Agent Panel function similarly to any other editor:
+      //    -- work with multiple cursors,
+      //    -- allowing for seamless transitions between coding and engaging in discussions with the language models.
+      //    -- Slash commands (/...) enhance the assistant's capabilities.
+      // Advantage: Text threads bring the flexibility to have control over the context.
+      // Disadvantage: tool calls don't work in Text threads.
+      // Think of Text Thread more like a regular/"traditional" AI chat, where the only thing you can get from the model is simply just text.
+
+      "alt-t": "agent::ToggleNewThreadMenu",
+      "alt-g": "agent::ToggleNavigationMenu", // g -- go, nav
+      "alt-o": "agent::ToggleOptionsMenu",
+
+      "super-}": "agent::ExpandMessageEditor",
+      "super->": "agent::AddSelectionToThread",
+      "super-;": "agent::ContinueThread",
+      // "super-ctrl-shift-c": "agent::ContinueWithBurnMode",
+
+      "super-shift-y": "agent::KeepAll",
+      "super-shift-u": "agent::RejectAll", // Rejects all suggestions or changes.
+      // Review Changes, opens a multi-buffer tab with all changes.
+      "super-ctrl-r": "agent::OpenAgentDiff",
+      "super-enter": "agent::AllowOnce",
+      // "super-shift-enter": "agent::AllowAlways", // better to use command_palette
+
+      // TODO:
+      // "agent::FocusUp"
+      // "agent::FocusDown"
+      // "agent::FocusLeft"
+      // "agent::FocusRight"
+    },
+  },
+  {
+    // ContextEditor (Text Thread) is a keybinding context identifier used in Zed's AI assistant and agent system.
+    "context": "ContextEditor > Editor",
+    "use_key_equivalents": true,
+    "bindings": {
+      // "alt-enter": "editor::Newline",
+      "super-enter": "assistant::Assist",
+      "ctrl-enter": "assistant::ConfirmCommand",
+      "shift-enter": "assistant::Split",
+
+      "super-shift-c": "assistant::CopyCode",
+      "super-shift-v": "agent::PasteRaw",
+      "ctrl-<": "assistant::InsertIntoEditor",
+
+      "ctrl-alt-r": "assistant::CycleMessageRole",
+      "ctrl-alt-m": "agent::CycleFavoriteModels",
+    },
+  },
+  {
+    "context": "AgentPanel > Markdown",
+    "use_key_equivalents": true,
+    "bindings": {
+      "super-c": "markdown::CopyAsMarkdown",
+    },
+  },
+
+  {
+    // MessageEditor in Agent Panel, used for composing AI prompts and managing conversation context
+    "context": "MessageEditor && !Picker > Editor",
+    "use_key_equivalents": true,
+    "bindings": {
+      "ctrl-enter": "agent::Chat", // Starts a chat conversation with the agent.
+
+      // To follow the agent as it reads and edits in your codebase,
+      "ctrl-shift-enter": "agent::ChatWithFollow", // Starts a chat conversation with follow-up enabled.
+
+      "alt-p": "agent::ToggleProfileSelector",
+      "alt-m": "agent::ToggleModelSelector",
+
+      // TODO:
+      "ctrl-alt-enter": "agent::Follow", // Follows the agent's suggestions.
+
+      "super-y": "agent::Keep",
+      "super-u": "agent::Reject", // Rejects the current suggestion or change.
+      "super-alt-u": "agent::RejectOnce", // Reject this operation only this time.
+    },
+  },
+  {
+    "context": "AgentDiff",
+    "use_key_equivalents": true,
+    "bindings": {
+      "super-y": "agent::Keep",
+      "super-shift-y": "agent::KeepAll",
+      "super-u": "agent::Reject",
+      "super-shift-u": "agent::RejectAll",
+    },
+  },
+  {
+    "context": "AgentConfiguration",
+    "bindings": {
+      "ctrl-o": "pane::GoBack",
+      "ctrl-i": "pane::GoForward",
+    },
+  },
+  {
+    "context": "ThreadHistory",
+    "bindings": {
+      "ctrl-o": "pane::GoBack",
+      "ctrl-i": "pane::GoForward",
+    },
+  },
+  {
+    "context": "ThreadHistory > Editor",
+    "bindings": {
+      "ctrl-backspace": "agent::RemoveSelectedThread",
+    },
+  },
+  {
+    "context": "RulesLibrary",
+    "use_key_equivalents": true,
+    "bindings": {
+      "ctrl-n": "rules_library::NewRule",
+      "ctrl-r": "rules_library::ToggleDefaultRule",
+    },
+  },
+
+  {
+    "context": "PromptEditor",
+    "use_key_equivalents": true,
+    "bindings": {
+      "ctrl-/": "agent::ToggleModelSelector",
+      "ctrl-[": "agent::CyclePreviousInlineAssist",
+      "ctrl-]": "agent::CycleNextInlineAssist",
+    },
+  },
+  {
+    "context": "ZedPredictModal",
+    "use_key_equivalents": true,
+    "bindings": {
+      "escape": "menu::Cancel",
+    },
+  },
+  {
+    "context": "Zeta2Context > Editor",
+    "use_key_equivalents": true,
+    "bindings": {
+      // "ctrl-o": "dev::Zeta2ContextGoBack",
+      // "ctrl-i": "dev::Zeta2ContextGoForward",
+    },
+  },
+  {
+    "context": "Zeta2Feedback > Editor",
+    "use_key_equivalents": true,
+    "bindings": {
+      "enter": "editor::Newline",
+    },
+  },
+  {
+    "context": "ConfigureContextServerModal > Editor",
+    "use_key_equivalents": true,
+    "bindings": {
+      "escape": "menu::Cancel",
+      "enter": "editor::Newline",
+      "ctrl-enter": "menu::Confirm",
+    },
+  },
+  // ----------------------------------------------------------------------------
+  {
+    "context": "SettingsWindow",
+    "use_key_equivalents": true,
+    "bindings": {
+      // "super-shift-w": "workspace::CloseWindow",
+      "super-m": "settings_editor::Minimize",
+      "super-f": "search::FocusSearch",
+      "left": "settings_editor::ToggleFocusNav",
+      "alt-e": "settings_editor::ToggleFocusNav",
+      // todo(settings_ui): cut this down based on the max files and overflow UI
+      // Focuses the file in the file list.
+      "alt-1": ["settings_editor::FocusFile", 0],
+      "alt-2": ["settings_editor::FocusFile", 1],
+      "alt-3": ["settings_editor::FocusFile", 2],
+      "alt-4": ["settings_editor::FocusFile", 3],
+      "alt-5": ["settings_editor::FocusFile", 4],
+      "alt-6": ["settings_editor::FocusFile", 5],
+      "alt-7": ["settings_editor::FocusFile", 6],
+      "alt-8": ["settings_editor::FocusFile", 7],
+      "alt-9": ["settings_editor::FocusFile", 8],
+      "alt-0": ["settings_editor::FocusFile", 9],
+      // "ctrl-{": "settings_editor::FocusPreviousFile",
+      // "ctrl-}": "settings_editor::FocusNextFile",
+    },
+  },
+  {
+    "context": "SettingsWindow > NavigationMenu && !search",
+    "bindings": {
+      "l": "settings_editor::ExpandNavEntry",
+      "h": "settings_editor::CollapseNavEntry",
+      "k": "settings_editor::FocusPreviousNavEntry",
+      "j": "settings_editor::FocusNextNavEntry",
+      "g g": "settings_editor::FocusFirstNavEntry",
+      "shift-g": "settings_editor::FocusLastNavEntry",
+    },
+  },
+  {
+    "context": "SettingsWindow > NavigationMenu",
+    "use_key_equivalents": true,
+    "bindings": {
+      "up": "settings_editor::FocusPreviousNavEntry",
+      "shift-tab": "settings_editor::FocusPreviousNavEntry",
+      "down": "settings_editor::FocusNextNavEntry",
+      "tab": "settings_editor::FocusNextNavEntry",
+      "right": "settings_editor::ExpandNavEntry",
+      "left": "settings_editor::CollapseNavEntry",
+      "pageup": "settings_editor::FocusPreviousRootNavEntry",
+      "pagedown": "settings_editor::FocusNextRootNavEntry",
+      "home": "settings_editor::FocusFirstNavEntry",
+      "end": "settings_editor::FocusLastNavEntry",
+    },
+  },
+  {
+    "context": "KeymapEditor",
+    "use_key_equivalents": true,
+    "bindings": {
+      "super-f": "search::FocusSearch",
+      "alt-f": "keymap_editor::ToggleKeystrokeSearch",
+      "alt-c": "keymap_editor::ToggleConflictFilter",
+
+      "enter": "keymap_editor::EditBinding",
+      "ctrl-enter": "keymap_editor::CreateBinding",
+      "super-c": "keymap_editor::CopyAction",
+      "super-shift-c": "keymap_editor::CopyContext",
+      "super-t": "keymap_editor::ShowMatchingKeybinds",
+    },
+  },
+  {
+    "context": "MarkdownPreview",
+    "bindings": {
+      "pageup": "markdown::MovePageUp",
+      "pagedown": "markdown::MovePageDown",
+    },
+  },
+]

@@ -1,0 +1,8 @@
+return {
+  filetypes = { "cmake" },
+  cmd = { "cmake-language-server" },
+  root_markers = { "CMakePresets.json", "CTestConfig.cmake", ".git", "build", "cmake" },
+  init_options = {
+    buildDirectory = "build",
+  },
+}
